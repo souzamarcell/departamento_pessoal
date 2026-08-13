@@ -1,0 +1,2507 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>SysSec DP | Departamento Pessoal</title>
+<style>
+/* ==========================================================================
+   1. DESIGN TOKENS & RESET
+   ========================================================================== */
+:root{
+  --bg:#eef1f6; --bg-elev:#ffffff; --bg-sunken:#e3e7ef;
+  --ink:#101828; --ink-soft:#475467; --ink-faint:#98a2b3;
+  --line:#e4e7ec; --line-strong:#d0d5dd;
+  --brand:#1d3557; --brand-ink:#ffffff; --accent:#2a9d8f; --accent-soft:#e6f6f4;
+  --gold:#c98a2c; --danger:#c1352b; --danger-soft:#fbe9e7; --ok:#2a9d8f; --ok-soft:#e3f5f2;
+  --warn:#c98a2c; --warn-soft:#fbf1e2; --info:#3067c4; --info-soft:#e8f0fc;
+  --sidebar-w:264px; --sidebar-w-collapsed:76px; --topbar-h:64px;
+  --radius:10px; --radius-sm:6px; --radius-lg:16px;
+  --shadow-sm:0 1px 2px rgba(16,24,40,.06);
+  --shadow-md:0 4px 12px rgba(16,24,40,.08);
+  --shadow-lg:0 12px 32px rgba(16,24,40,.16);
+  --font-display:'Iowan Old Style','Georgia',serif;
+  --font-body:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  --font-mono:'SF Mono',Consolas,'Courier New',monospace;
+  --transition:180ms cubic-bezier(.4,0,.2,1);
+}
+html[data-theme="dark"]{
+  --bg:#0d1420; --bg-elev:#161f30; --bg-sunken:#0a0f18;
+  --ink:#eef1f6; --ink-soft:#a6b1c4; --ink-faint:#5d6b82;
+  --line:#243046; --line-strong:#2e3c56;
+  --brand:#2a9d8f; --brand-ink:#0a0f18; --accent:#5fb8ab; --accent-soft:#132a27;
+  --gold:#e0a94b; --danger:#e0645a; --danger-soft:#2c1613; --ok:#5fb8ab; --ok-soft:#0f2621;
+  --warn:#e0a94b; --warn-soft:#2a2011; --info:#6d9beb; --info-soft:#101f33;
+  --shadow-sm:0 1px 2px rgba(0,0,0,.3); --shadow-md:0 4px 16px rgba(0,0,0,.35); --shadow-lg:0 16px 40px rgba(0,0,0,.5);
+}
+*,*::before,*::after{box-sizing:border-box;}
+html,body{height:100%;}
+body{
+  margin:0; font-family:var(--font-body); background:var(--bg); color:var(--ink);
+  font-size:14px; line-height:1.5; -webkit-font-smoothing:antialiased;
+  transition:background var(--transition),color var(--transition);
+}
+h1,h2,h3,h4{font-family:var(--font-display); font-weight:600; margin:0; color:var(--ink);}
+button{font-family:inherit;}
+a{color:inherit;}
+::selection{background:var(--accent); color:#fff;}
+::-webkit-scrollbar{width:9px;height:9px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--line-strong); border-radius:10px;}
+::-webkit-scrollbar-thumb:hover{background:var(--ink-faint);}
+[hidden]{display:none !important;}
+.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);}
+:focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
+
+/* ==========================================================================
+   2. LOGIN SCREEN
+   ========================================================================== */
+#loginScreen{
+  position:fixed; inset:0; display:flex; align-items:center; justify-content:center;
+  background:
+    radial-gradient(circle at 15% 20%, rgba(42,157,143,.10), transparent 45%),
+    radial-gradient(circle at 85% 80%, rgba(29,53,87,.14), transparent 50%),
+    var(--brand);
+  z-index:9999; padding:24px;
+}
+.login-card{
+  width:100%; max-width:392px; background:var(--bg-elev); border-radius:var(--radius-lg);
+  box-shadow:var(--shadow-lg); padding:44px 38px 34px; position:relative; overflow:hidden;
+}
+.login-card::before{
+  content:""; position:absolute; top:0; left:0; right:0; height:5px;
+  background:linear-gradient(90deg,var(--accent),var(--brand),var(--gold));
+}
+.login-logo{
+  width:64px;height:64px;border-radius:16px; margin:0 auto 18px; display:flex; align-items:center;
+  justify-content:center; background:var(--brand); color:#fff;
+}
+.login-company{text-align:center; font-family:var(--font-display); font-size:23px; letter-spacing:.2px; margin-bottom:2px;}
+.login-sub{text-align:center; color:var(--ink-soft); font-size:12.5px; margin-bottom:30px; letter-spacing:.5px; text-transform:uppercase;}
+.field{margin-bottom:16px;}
+.field label{display:block; font-size:12.5px; font-weight:600; color:var(--ink-soft); margin-bottom:6px;}
+.field input,.field select,.field textarea{
+  width:100%; padding:11px 13px; border:1.5px solid var(--line-strong); border-radius:var(--radius-sm);
+  background:var(--bg-elev); color:var(--ink); font-size:14px; transition:border-color var(--transition), box-shadow var(--transition);
+}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft);}
+.btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:8px; border:none; cursor:pointer;
+  border-radius:var(--radius-sm); font-weight:600; font-size:13.5px; padding:11px 18px;
+  transition:transform var(--transition),box-shadow var(--transition),background var(--transition),opacity var(--transition);
+  white-space:nowrap;
+}
+.btn:active{transform:scale(.97);}
+.btn-primary{background:var(--brand); color:#fff;}
+.btn-primary:hover{box-shadow:0 4px 14px rgba(29,53,87,.35);}
+.btn-accent{background:var(--accent); color:#fff;}
+.btn-ghost{background:transparent; color:var(--ink-soft); border:1.5px solid var(--line-strong);}
+.btn-ghost:hover{border-color:var(--accent); color:var(--accent);}
+.btn-danger{background:var(--danger); color:#fff;}
+.btn-block{width:100%;}
+.btn-sm{padding:7px 12px; font-size:12.5px;}
+.btn-icon{padding:8px; border-radius:8px; background:transparent; color:var(--ink-soft);}
+.btn-icon:hover{background:var(--bg-sunken); color:var(--ink);}
+.login-btn{margin-top:6px;}
+.login-hint{margin-top:20px; text-align:center; font-size:11.5px; color:var(--ink-faint); line-height:1.6;}
+.login-error{background:var(--danger-soft); color:var(--danger); border-radius:var(--radius-sm); padding:10px 12px; font-size:13px; margin-bottom:14px; display:none;}
+
+/* ==========================================================================
+   3. APP SHELL
+   ========================================================================== */
+#app{display:none; height:100%;}
+#app.active{display:flex;}
+.sidebar{
+  width:var(--sidebar-w); flex:none; background:var(--brand); color:#dbe4f0; height:100%;
+  display:flex; flex-direction:column; transition:width var(--transition); position:relative; z-index:60;
+}
+.sidebar.collapsed{width:var(--sidebar-w-collapsed);}
+.sidebar-brand{
+  height:var(--topbar-h); display:flex; align-items:center; gap:10px; padding:0 18px; flex:none;
+  border-bottom:1px solid rgba(255,255,255,.1);
+}
+.sidebar-brand .mark{width:34px;height:34px;border-radius:9px;background:var(--accent); flex:none; display:flex;align-items:center;justify-content:center; font-family:var(--font-display); font-weight:700; color:#06231f;}
+.sidebar-brand .name{font-family:var(--font-display); font-size:16.5px; color:#fff; white-space:nowrap; overflow:hidden;}
+.sidebar-brand .name small{display:block; font-family:var(--font-body); font-size:10px; letter-spacing:1.2px; color:#9db4d1; text-transform:uppercase; margin-top:1px;}
+.sidebar.collapsed .sidebar-brand .name{display:none;}
+.sidebar-search{padding:12px 14px;}
+.sidebar-search input{
+  width:100%; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.12); border-radius:8px;
+  padding:9px 10px 9px 32px; color:#fff; font-size:12.5px;
+}
+.sidebar-search input::placeholder{color:#8fa3c0;}
+.sidebar-search{position:relative;}
+.sidebar-search svg{position:absolute; left:24px; top:21px; width:14px;height:14px; stroke:#8fa3c0;}
+.sidebar.collapsed .sidebar-search{display:none;}
+.nav{flex:1; overflow-y:auto; padding:6px 10px 16px;}
+.nav-group-label{font-size:10.5px; text-transform:uppercase; letter-spacing:1px; color:#7f96b8; padding:14px 12px 6px;}
+.sidebar.collapsed .nav-group-label{display:none;}
+.nav-item{
+  display:flex; align-items:center; gap:11px; padding:10px 12px; border-radius:8px; cursor:pointer;
+  color:#c3d1e6; font-size:13.3px; margin-bottom:2px; transition:background var(--transition),color var(--transition); white-space:nowrap;
+  position:relative; border:none; background:transparent; width:100%; text-align:left;
+}
+.nav-item svg{width:17px;height:17px; flex:none; stroke:currentColor;}
+.nav-item:hover{background:rgba(255,255,255,.08); color:#fff;}
+.nav-item.active{background:var(--accent); color:#06231f; font-weight:700;}
+.nav-item .label{overflow:hidden; text-overflow:ellipsis;}
+.sidebar.collapsed .nav-item .label{display:none;}
+.sidebar.collapsed .nav-item{justify-content:center;}
+.nav-item .badge-count{margin-left:auto; background:rgba(255,255,255,.15); color:#fff; font-size:10.5px; padding:1px 7px; border-radius:20px;}
+.nav-item.active .badge-count{background:rgba(0,0,0,.18); color:#06231f;}
+.sidebar.collapsed .badge-count{display:none;}
+.sidebar-foot{padding:12px; border-top:1px solid rgba(255,255,255,.1); flex:none;}
+.sidebar-toggle-btn{
+  width:100%; display:flex; align-items:center; justify-content:center; gap:8px; padding:9px; border-radius:8px;
+  background:rgba(255,255,255,.06); color:#c3d1e6; border:none; cursor:pointer; font-size:12px;
+}
+.sidebar-toggle-btn:hover{background:rgba(255,255,255,.13); color:#fff;}
+
+.main{flex:1; display:flex; flex-direction:column; min-width:0; height:100%;}
+.topbar{
+  height:var(--topbar-h); flex:none; background:var(--bg-elev); border-bottom:1px solid var(--line);
+  display:flex; align-items:center; gap:14px; padding:0 22px; position:relative; z-index:50;
+}
+.hamburger{display:none; background:none;border:none;cursor:pointer;color:var(--ink-soft); padding:6px;}
+.breadcrumb{font-size:12.5px; color:var(--ink-faint); display:flex; align-items:center; gap:6px;}
+.breadcrumb b{color:var(--ink); font-weight:600;}
+.topbar-search{
+  flex:1; max-width:420px; margin-left:8px; position:relative; display:none;
+}
+.topbar-search input{
+  width:100%; padding:9px 12px 9px 34px; border-radius:20px; border:1.5px solid var(--line-strong);
+  background:var(--bg-sunken); font-size:13px; color:var(--ink);
+}
+.topbar-search svg{position:absolute;left:12px;top:10px;width:15px;height:15px;stroke:var(--ink-faint);}
+.topbar-search-results{
+  position:absolute; top:calc(100% + 8px); left:0; right:0; background:var(--bg-elev); border-radius:var(--radius);
+  box-shadow:var(--shadow-lg); border:1px solid var(--line); max-height:420px; overflow-y:auto; z-index:200;
+}
+.tsr-item{padding:10px 14px; border-bottom:1px solid var(--line); cursor:pointer; display:flex; flex-direction:column; gap:1px;}
+.tsr-item:last-child{border-bottom:none;}
+.tsr-item:hover{background:var(--bg-sunken);}
+.tsr-item .t{font-size:13px; font-weight:600;}
+.tsr-item .s{font-size:11.5px; color:var(--ink-faint);}
+.topbar-actions{margin-left:auto; display:flex; align-items:center; gap:6px;}
+.chip-role{
+  font-size:11px; padding:3px 10px; border-radius:20px; background:var(--accent-soft); color:var(--accent); font-weight:700;
+  text-transform:uppercase; letter-spacing:.4px;
+}
+.avatar{width:34px;height:34px;border-radius:50%; background:var(--brand); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:13px; cursor:pointer;}
+.user-menu{position:relative;}
+.user-dropdown{
+  position:absolute; top:calc(100% + 10px); right:0; background:var(--bg-elev); border-radius:var(--radius);
+  box-shadow:var(--shadow-lg); border:1px solid var(--line); min-width:210px; z-index:200; overflow:hidden; display:none;
+}
+.user-dropdown.open{display:block;}
+.user-dropdown .ud-head{padding:14px; border-bottom:1px solid var(--line);}
+.user-dropdown .ud-head .n{font-weight:700; font-size:13.5px;}
+.user-dropdown .ud-head .r{font-size:11.5px; color:var(--ink-faint);}
+.ud-item{display:flex; align-items:center; gap:9px; padding:11px 14px; font-size:13px; cursor:pointer; color:var(--ink-soft);}
+.ud-item:hover{background:var(--bg-sunken); color:var(--ink);}
+.ud-item svg{width:15px;height:15px;}
+
+.content{flex:1; overflow-y:auto; padding:22px 26px 60px;}
+.page{max-width:1440px; margin:0 auto;}
+.page-header{display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:20px; flex-wrap:wrap;}
+.page-header h2{font-size:22px;}
+.page-header p{color:var(--ink-soft); font-size:13px; margin-top:3px;}
+.page-actions{display:flex; gap:8px; flex-wrap:wrap;}
+
+/* Cards / KPIs */
+.kpi-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:14px; margin-bottom:22px;}
+.kpi-card{
+  background:var(--bg-elev); border:1px solid var(--line); border-radius:var(--radius); padding:16px 18px;
+  box-shadow:var(--shadow-sm); position:relative; overflow:hidden; min-width:0;
+}
+.kpi-card .top{display:flex; align-items:flex-start; justify-content:space-between;}
+.kpi-card .ic{width:34px;height:34px;border-radius:9px; display:flex; align-items:center; justify-content:center; flex:none;}
+.kpi-card .ic svg{width:17px;height:17px;}
+.kpi-card .val{font-family:var(--font-display); font-size:clamp(17px,4.6vw,26px); margin-top:12px; font-weight:700; word-break:break-word; overflow-wrap:break-word; line-height:1.15;}
+.kpi-card .lbl{font-size:12px; color:var(--ink-soft); margin-top:2px;}
+.kpi-card .trend{font-size:11px; margin-top:8px; font-weight:600; display:inline-flex; align-items:center; gap:3px;}
+.trend.up{color:var(--ok);} .trend.down{color:var(--danger);}
+.kpi-blue .ic{background:var(--info-soft); color:var(--info);}
+.kpi-green .ic{background:var(--ok-soft); color:var(--ok);}
+.kpi-gold .ic{background:var(--warn-soft); color:var(--warn);}
+.kpi-red .ic{background:var(--danger-soft); color:var(--danger);}
+.kpi-brand .ic{background:var(--accent-soft); color:var(--accent);}
+
+.grid-2{display:grid; grid-template-columns:2fr 1fr; gap:16px; margin-bottom:16px;}
+.grid-3{display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-bottom:16px;}
+.panel{background:var(--bg-elev); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow-sm); padding:18px 20px;}
+.panel-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;}
+.panel-head h3{font-size:15px;}
+.panel-head .muted-link{font-size:12px; color:var(--accent); cursor:pointer; font-weight:600;}
+.list-row{display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid var(--line); font-size:13px;}
+.list-row:last-child{border-bottom:none;}
+.list-row .dot{width:8px;height:8px;border-radius:50%;flex:none;}
+.list-row .txt{flex:1; min-width:0;}
+.list-row .txt .m{font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.list-row .txt .s{font-size:11.5px; color:var(--ink-faint);}
+.list-row .val{font-weight:700; font-size:12.5px; white-space:nowrap;}
+
+/* Tables */
+.table-wrap{background:var(--bg-elev); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow-sm); overflow:hidden;}
+.table-toolbar{display:flex; align-items:center; gap:10px; padding:14px 16px; border-bottom:1px solid var(--line); flex-wrap:wrap;}
+.table-toolbar .search-box{position:relative; flex:1; min-width:180px; max-width:320px;}
+.table-toolbar .search-box input{width:100%; padding:8px 10px 8px 30px; border-radius:8px; border:1.5px solid var(--line-strong); background:var(--bg-sunken); font-size:12.5px;}
+.table-toolbar .search-box svg{position:absolute;left:9px;top:8px;width:14px;height:14px;stroke:var(--ink-faint);}
+.table-toolbar select{padding:8px 10px; border-radius:8px; border:1.5px solid var(--line-strong); background:var(--bg-elev); font-size:12.5px; color:var(--ink);}
+.table-scroll{overflow-x:auto;}
+table.data-table{width:100%; border-collapse:collapse; font-size:13px; min-width:600px;}
+table.data-table thead th{
+  text-align:left; padding:10px 14px; background:var(--bg-sunken); color:var(--ink-soft); font-size:11.5px;
+  text-transform:uppercase; letter-spacing:.4px; white-space:nowrap; cursor:pointer; user-select:none; position:sticky; top:0;
+}
+table.data-table thead th:hover{color:var(--ink);}
+table.data-table thead th .sort-arrow{margin-left:4px; opacity:.4; font-size:10px;}
+table.data-table thead th.sorted .sort-arrow{opacity:1; color:var(--accent);}
+table.data-table tbody td{padding:11px 14px; border-bottom:1px solid var(--line); white-space:nowrap;}
+table.data-table tbody tr:hover{background:var(--bg-sunken);}
+table.data-table tbody tr:last-child td{border-bottom:none;}
+.cell-actions{display:flex; gap:4px;}
+.status-pill{font-size:10.5px; font-weight:700; padding:3px 9px; border-radius:20px; text-transform:uppercase; letter-spacing:.3px; display:inline-block;}
+.pill-ok{background:var(--ok-soft); color:var(--ok);}
+.pill-warn{background:var(--warn-soft); color:var(--warn);}
+.pill-danger{background:var(--danger-soft); color:var(--danger);}
+.pill-info{background:var(--info-soft); color:var(--info);}
+.pill-muted{background:var(--bg-sunken); color:var(--ink-faint);}
+.table-footer{display:flex; align-items:center; justify-content:space-between; padding:12px 16px; border-top:1px solid var(--line); flex-wrap:wrap; gap:10px;}
+.table-footer .info{font-size:12px; color:var(--ink-faint);}
+.pagination{display:flex; gap:4px;}
+.pg-btn{width:30px;height:30px; border-radius:7px; border:1px solid var(--line-strong); background:var(--bg-elev); color:var(--ink-soft); cursor:pointer; font-size:12.5px;}
+.pg-btn:hover{border-color:var(--accent); color:var(--accent);}
+.pg-btn.active{background:var(--brand); color:#fff; border-color:var(--brand);}
+.pg-btn:disabled{opacity:.4; cursor:not-allowed;}
+.empty-state{text-align:center; padding:50px 20px; color:var(--ink-faint);}
+.empty-state svg{width:44px;height:44px; margin-bottom:12px; opacity:.5;}
+
+/* Modal */
+.modal-overlay{position:fixed; inset:0; background:rgba(10,15,24,.55); display:none; align-items:center; justify-content:center; z-index:1000; padding:20px; backdrop-filter:blur(2px);}
+.modal-overlay.open{display:flex;}
+.modal{background:var(--bg-elev); border-radius:var(--radius-lg); box-shadow:var(--shadow-lg); width:100%; max-width:640px; max-height:88vh; display:flex; flex-direction:column; overflow:hidden;}
+.modal.modal-lg{max-width:900px;}
+.modal.modal-sm{max-width:420px;}
+.modal-head{display:flex; align-items:center; justify-content:space-between; padding:18px 22px; border-bottom:1px solid var(--line); flex:none;}
+.modal-head h3{font-size:17px;}
+.modal-body{padding:20px 22px; overflow-y:auto; flex:1;}
+.modal-foot{padding:16px 22px; border-top:1px solid var(--line); display:flex; justify-content:flex-end; gap:10px; flex:none;}
+.form-grid{display:grid; grid-template-columns:1fr 1fr; gap:14px;}
+.form-grid .span-2{grid-column:1/-1;}
+@media (max-width:640px){.form-grid{grid-template-columns:1fr;}}
+
+/* Toasts */
+#toastHost{position:fixed; bottom:22px; right:22px; display:flex; flex-direction:column; gap:10px; z-index:2000; max-width:340px;}
+.toast{
+  background:var(--bg-elev); border:1px solid var(--line); border-left:4px solid var(--accent); border-radius:8px;
+  box-shadow:var(--shadow-lg); padding:12px 16px; font-size:13px; display:flex; align-items:flex-start; gap:10px;
+  animation:toastIn .25s ease; color:var(--ink);
+}
+.toast.success{border-left-color:var(--ok);} .toast.error{border-left-color:var(--danger);} .toast.warn{border-left-color:var(--warn);} .toast.info{border-left-color:var(--info);}
+.toast svg{width:17px;height:17px;flex:none; margin-top:1px;}
+.toast .msg b{display:block; font-size:13px; margin-bottom:1px;}
+.toast .msg span{color:var(--ink-soft); font-size:12px;}
+@keyframes toastIn{from{opacity:0; transform:translateX(30px);} to{opacity:1; transform:translateX(0);}}
+
+/* Misc */
+.badge{padding:2px 8px; border-radius:20px; font-size:10.5px; font-weight:700;}
+.print-only{display:none;}
+.holerite-sheet{background:#fff; color:#111; padding:26px; border-radius:8px; font-size:12.5px;}
+.holerite-sheet table{width:100%; border-collapse:collapse; font-size:12px;}
+.holerite-sheet td,.holerite-sheet th{border:1px solid #ccc; padding:6px 8px;}
+.tag-list{display:flex; flex-wrap:wrap; gap:6px;}
+.tag{background:var(--bg-sunken); color:var(--ink-soft); font-size:11.5px; padding:3px 9px; border-radius:20px;}
+.divider{height:1px; background:var(--line); margin:16px 0;}
+.footer-links{display:flex; gap:14px; align-items:center; font-size:11.5px; color:var(--ink-faint); flex-wrap:wrap; padding:16px 0 4px;}
+.footer-links a{color:var(--accent); text-decoration:none; font-weight:600; display:inline-flex; align-items:center; gap:5px;}
+.chart-legend{display:flex; gap:12px; flex-wrap:wrap; font-size:11.5px; margin-top:10px;}
+.chart-legend span{display:flex; align-items:center; gap:5px;}
+.chart-legend i{width:9px;height:9px;border-radius:2px; display:inline-block;}
+.progress-bar{height:7px; border-radius:20px; background:var(--bg-sunken); overflow:hidden;}
+.progress-bar > div{height:100%; border-radius:20px; background:var(--accent);}
+.help-text{font-size:11.5px; color:var(--ink-faint); margin-top:4px;}
+
+/* ==========================================================================
+   4. RESPONSIVE
+   ========================================================================== */
+@media (max-width:1100px){
+  .grid-2{grid-template-columns:1fr;}
+  .grid-3{grid-template-columns:1fr 1fr;}
+}
+@media (max-width:900px){
+  .hamburger{display:inline-flex;}
+  .topbar-search{display:none;}
+  .sidebar{position:fixed; left:0; top:0; bottom:0; transform:translateX(-100%); box-shadow:var(--shadow-lg); width:270px !important;}
+  .sidebar.mobile-open{transform:translateX(0);}
+  .sidebar-search,.nav-group-label,.nav-item .label,.sidebar-brand .name{display:block !important;}
+  .sidebar.collapsed .nav-item{justify-content:flex-start;}
+  #sidebarScrim{position:fixed; inset:0; background:rgba(0,0,0,.4); z-index:55; display:none;}
+  #sidebarScrim.show{display:block;}
+  .grid-3{grid-template-columns:1fr;}
+  .content{padding:16px 14px 50px;}
+  .kpi-grid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));}
+}
+@media (max-width:640px){
+  .page-header{flex-direction:column;}
+  .table-toolbar{flex-direction:column; align-items:stretch;}
+  .table-toolbar .search-box{max-width:none;}
+  .modal{max-height:94vh;}
+  .login-card{padding:32px 22px 26px;}
+  .kpi-grid{grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px;}
+  .kpi-card{padding:12px 13px;}
+  .kpi-card .lbl{font-size:11px;}
+  .topbar{padding:0 12px;}
+  .chip-role{display:none;}
+}
+@media print{
+  #app > *:not(.content), .sidebar, .topbar, .no-print{display:none !important;}
+  .content{padding:0;}
+  body{background:#fff;}
+  .print-only{display:block;}
+}
+</style>
+</head>
+<body>
+
+<!-- ==========================================================================
+     LOGIN SCREEN
+     ========================================================================== -->
+<div id="loginScreen">
+  <div class="login-card">
+    <div class="login-logo">
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6l8-4z"/><path d="M9 12l2 2 4-4"/></svg>
+    </div>
+    <div class="login-company" id="loginCompanyName">SysSec Tecnologia</div>
+    <div class="login-sub">Departamento Pessoal</div>
+    <div class="login-error" id="loginError"></div>
+    <form id="loginForm" autocomplete="off">
+      <div class="field">
+        <label for="loginUser">Usuário</label>
+        <input type="text" id="loginUser" placeholder="Digite seu usuário" required>
+      </div>
+      <div class="field">
+        <label for="loginPass">Senha</label>
+        <input type="password" id="loginPass" placeholder="Digite sua senha" required>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block login-btn">Entrar</button>
+    </form>
+    <div class="login-hint">Acesso administrador padrão: <b>Admin</b> / <b>123</b><br>SysSec DP · Sistema de Departamento Pessoal</div>
+  </div>
+</div>
+
+<!-- ==========================================================================
+     APP SHELL
+     ========================================================================== -->
+<div id="sidebarScrim"></div>
+<div id="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="mark">SD</div>
+      <div class="name" id="sidebarCompanyName">SysSec DP<small>Departamento Pessoal</small></div>
+    </div>
+    <div class="sidebar-search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+      <input type="text" id="navFilter" placeholder="Filtrar menu...">
+    </div>
+    <nav class="nav" id="navList"></nav>
+    <div class="sidebar-foot">
+      <button class="sidebar-toggle-btn" id="sidebarCollapseBtn">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+        <span id="collapseLabel">Recolher menu</span>
+      </button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="hamburger" id="hamburgerBtn" aria-label="Menu">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      </button>
+      <div class="breadcrumb" id="breadcrumb"><b>Dashboard</b></div>
+      <div class="topbar-search" id="topbarSearchWrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        <input type="text" id="globalSearch" placeholder="Pesquisar colaborador, CPF, matrícula, holerite...">
+        <div class="topbar-search-results" id="globalSearchResults" hidden></div>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn-icon" id="themeToggleBtn" title="Alternar tema">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" id="themeIcon"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        </button>
+        <button class="btn-icon" id="printBtn" title="Imprimir">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6z"/></svg>
+        </button>
+        <span class="chip-role" id="userRoleChip">Admin</span>
+        <div class="user-menu">
+          <div class="avatar" id="userAvatar">A</div>
+          <div class="user-dropdown" id="userDropdown">
+            <div class="ud-head"><div class="n" id="udName">Admin</div><div class="r" id="udRole">Administrador</div></div>
+            <div class="ud-item" data-nav="configuracoes"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06A1.65 1.65 0 004.6 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06A1.65 1.65 0 009 4.6a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06A1.65 1.65 0 0019.4 9c.36.11.68.32 1 1.51h.09a2 2 0 010 4h-.09a1.65 1.65 0 00-1 1.51z"/></svg>Configurações</div>
+            <div class="ud-item" data-nav="sobre"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>Sobre</div>
+            <div class="ud-item" id="logoutBtn" style="color:var(--danger)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg>Sair</div>
+          </div>
+        </div>
+      </div>
+    </header>
+    <main class="content" id="content"></main>
+  </div>
+</div>
+
+<!-- Modal host -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal" id="modalBox">
+    <div class="modal-head">
+      <h3 id="modalTitle">Título</h3>
+      <button class="btn-icon" id="modalCloseBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-foot" id="modalFoot"></div>
+  </div>
+</div>
+
+<div id="toastHost"></div>
+
+<script>
+/* ==============================================================================================
+   SYSSEC DP — DEPARTAMENTO PESSOAL
+   Arquitetura: Single-file app. Módulos: STORE (persistência), SEED (dados demo), AUTH (sessão),
+   UI (toasts/modais/tabelas), ROUTER (navegação), MODULES (schemas de cada tela), CALC (folha/ponto),
+   DASH (dashboard/gráficos SVG), SEARCH (busca global), BACKUP (exportar/restaurar).
+   ============================================================================================== */
+'use strict';
+
+/* ==========================================================================
+   0. CONSTANTES E ÍCONES
+   ========================================================================== */
+const ICONS = {
+  dashboard:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>',
+  colaboradores:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>',
+  admissao:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="8.5" cy="7" r="4"/><path d="M20 8v6M23 11h-6"/></svg>',
+  demissao:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="8.5" cy="7" r="4"/><path d="M17 11h6"/></svg>',
+  folha:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>',
+  holerites:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h6M9 9h1"/></svg>',
+  ponto:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>',
+  bancoHoras:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 3v18M3 8h5M3 16h5"/><path d="M15 12h4M15 16h4"/></svg>',
+  escalas:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>',
+  ferias:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/></svg>',
+  afastamentos:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>',
+  licencas:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>',
+  beneficios:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 12v8H4v-8M2 7h20v5H2zM12 22V7M12 7c-2.5 0-4-1.5-4-3.2S9 1 10.5 1 12 3 12 7zM12 7c2.5 0 4-1.5 4-3.2S15 1 13.5 1 12 3 12 7z"/></svg>',
+  dependentes:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>',
+  encargos:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>',
+  esocial:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z"/><path d="M4 9h16M9 4v16"/></svg>',
+  eventos:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 2v4M16 2v4M3 10h18"/><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M12 14l2 2 4-4"/></svg>',
+  relatorios:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>',
+  auditoria:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>',
+  usuarios:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-6 8-6s8 2 8 6"/></svg>',
+  configuracoes:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06A1.65 1.65 0 004.6 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06A1.65 1.65 0 009 4.6a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06A1.65 1.65 0 0019.4 9c.36.11.68.32 1 1.51h.09a2 2 0 010 4h-.09a1.65 1.65 0 00-1 1.51z"/></svg>',
+  backup:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>',
+  restaurar:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 4v6h6M23 20v-6h-6"/><path d="M20.5 9A9 9 0 105.6 18.4L1 20M3.5 15A9 9 0 0018.4 5.6L23 4"/></svg>',
+  sobre:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>',
+  logout:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg>',
+  edit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 013 3L12 15l-4 1 1-4z"/></svg>',
+  view:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>',
+  del:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2m3 0v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6h14z"/></svg>',
+  print:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6z"/></svg>',
+  plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>',
+  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>',
+  alert:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><path d="M12 9v4M12 17h.01"/></svg>',
+  info:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>',
+  x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>',
+  whatsapp:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.5 14.4c-.3-.1-1.7-.9-2-1s-.5-.1-.7.1-.8 1-.9 1.2-.3.2-.6.1a7.6 7.6 0 01-2.2-1.4 8.3 8.3 0 01-1.5-1.9c-.2-.3 0-.5.1-.6l.4-.5.2-.4a.6.6 0 000-.5c-.1-.1-.7-1.7-1-2.3s-.5-.5-.7-.5h-.6a1.2 1.2 0 00-.9.4A3.5 3.5 0 003 9.7 6.1 6.1 0 004.4 13a13.9 13.9 0 005.3 4.7c.7.3 1.3.5 1.7.6a4.2 4.2 0 001.9.1 3.2 3.2 0 002.1-1.5 2.6 2.6 0 00.2-1.5c-.1-.1-.3-.2-.6-.3zM12 2a10 10 0 00-8.6 15L2 22l5.2-1.4A10 10 0 1012 2z"/></svg>',
+  linkedin:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4.98 3.5C4.98 4.9 3.87 6 2.5 6S0 4.9 0 3.5 1.12 1 2.5 1s2.48 1.1 2.48 2.5zM.24 8.25h4.5V23H.24V8.25zM8.5 8.25h4.3v2.01h.06c.6-1.1 2.06-2.26 4.24-2.26 4.53 0 5.37 2.9 5.37 6.68V23h-4.5v-6.72c0-1.6-.03-3.66-2.23-3.66-2.24 0-2.58 1.74-2.58 3.54V23H8.5V8.25z"/></svg>',
+};
+const MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const DIAS_SEMANA=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+const NOMES_M=['João','Pedro','Carlos','Lucas','Marcos','Rafael','Bruno','Felipe','André','Gustavo','Rodrigo','Thiago','Eduardo','Diego','Vinícius','Leandro','Fábio','Renato','Alexandre','Daniel'];
+const NOMES_F=['Maria','Ana','Juliana','Fernanda','Camila','Patrícia','Aline','Bianca','Larissa','Renata','Carla','Débora','Priscila','Vanessa','Tatiane','Cristina','Simone','Adriana','Beatriz','Gabriela'];
+const SOBRENOMES=['Silva','Souza','Oliveira','Santos','Pereira','Costa','Ferreira','Rodrigues','Almeida','Nascimento','Lima','Araújo','Carvalho','Gomes','Martins','Rocha','Ribeiro','Alves','Monteiro','Cardoso'];
+const DEPARTAMENTOS_NOMES=['Administrativo','Financeiro','Recursos Humanos','Tecnologia da Informação','Comercial/Vendas','Marketing','Produção','Logística','Jurídico','Atendimento ao Cliente'];
+const CARGOS_LIST=[
+  {nome:'Analista Administrativo',cbo:'4110-05',salario:2800},
+  {nome:'Analista Financeiro',cbo:'2521-05',salario:3600},
+  {nome:'Analista de RH',cbo:'2523-05',salario:3400},
+  {nome:'Analista de TI',cbo:'2124-05',salario:4800},
+  {nome:'Desenvolvedor de Sistemas',cbo:'2124-15',salario:6200},
+  {nome:'Assistente Administrativo',cbo:'4110-10',salario:2100},
+  {nome:'Auxiliar de Escritório',cbo:'4110-05',salario:1750},
+  {nome:'Coordenador Comercial',cbo:'1421-05',salario:5800},
+  {nome:'Vendedor Interno',cbo:'5211-05',salario:2400},
+  {nome:'Analista de Marketing',cbo:'1421-25',salario:3900},
+  {nome:'Supervisor de Produção',cbo:'7825-10',salario:4200},
+  {nome:'Operador de Produção',cbo:'8283-10',salario:1850},
+  {nome:'Auxiliar de Logística',cbo:'4141-05',salario:1900},
+  {nome:'Advogado Trabalhista',cbo:'2410-10',salario:7200},
+  {nome:'Atendente de SAC',cbo:'4223-10',salario:1900},
+  {nome:'Gerente de Departamento Pessoal',cbo:'1422-05',salario:8500},
+  {nome:'Contador',cbo:'2522-05',salario:6800},
+  {nome:'Recepcionista',cbo:'4221-05',salario:1700},
+  {nome:'Motorista',cbo:'7823-05',salario:2200},
+  {nome:'Estagiário',cbo:'9999-01',salario:1100},
+];
+
+/* ==========================================================================
+   1. STORE — PERSISTÊNCIA (LocalStorage)
+   ========================================================================== */
+const DB_PREFIX='syssecdp_';
+const COLLECTIONS=['usuarios','departamentos','cargos','colaboradores','admissoes','demissoes',
+  'folhaPagamento','pontoEletronico','bancoHoras','escalas','ferias','afastamentos','licencas','beneficios',
+  'colaboradorBeneficios','dependentes','holerites','encargos','eventosFolha','esocialEventos',
+  'auditoria','configuracoes'];
+
+const Store = {
+  get(col){ try{ return JSON.parse(localStorage.getItem(DB_PREFIX+col)) || []; }catch(e){ return []; } },
+  set(col,data){ localStorage.setItem(DB_PREFIX+col, JSON.stringify(data)); },
+  add(col,record){ const d=Store.get(col); if(!record.id) record.id=Store.nextId(col); d.push(record); Store.set(col,d); return record; },
+  update(col,id,patch){ const d=Store.get(col); const i=d.findIndex(x=>x.id===id); if(i>-1){ d[i]=Object.assign({},d[i],patch); Store.set(col,d);} return d[i]; },
+  remove(col,id){ const d=Store.get(col); const n=d.filter(x=>x.id!==id); Store.set(col,n); },
+  find(col,id){ return Store.get(col).find(x=>x.id===id); },
+  nextId(col){ const key=DB_PREFIX+'seq_'+col; let n=parseInt(localStorage.getItem(key)||'0',10)+1; localStorage.setItem(key,n); return n; },
+  isInitialized(){ return localStorage.getItem(DB_PREFIX+'initialized')==='1'; },
+  markInitialized(){ localStorage.setItem(DB_PREFIX+'initialized','1'); },
+  clearAll(){ Object.keys(localStorage).filter(k=>k.startsWith(DB_PREFIX)).forEach(k=>localStorage.removeItem(k)); }
+};
+
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+function randInt(min,max){ return Math.floor(Math.random()*(max-min+1))+min; }
+function pad2(n){ return n.toString().padStart(2,'0'); }
+function fmtDate(d){ if(!d) return '—'; const dt=(d instanceof Date)?d:new Date(d); if(isNaN(dt)) return d; return pad2(dt.getDate())+'/'+pad2(dt.getMonth()+1)+'/'+dt.getFullYear(); }
+function fmtMoney(v){ v=Number(v)||0; return v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}); }
+function fmtPct(v){ return (Number(v)||0).toFixed(2).replace('.',',')+'%'; }
+function isoDate(d){ return d.toISOString().slice(0,10); }
+function randomDateBetween(start,end){ const s=start.getTime(),e=end.getTime(); return new Date(s+Math.random()*(e-s)); }
+function genCPF(){ const n=()=>randInt(0,9); let d=[n(),n(),n(),n(),n(),n(),n(),n(),n()];
+  const calc=(arr,f)=>{let s=0; for(let i=0;i<arr.length;i++) s+=arr[i]*(f-i); const r=(s*10)%11; return r===10?0:r;};
+  d.push(calc(d,10)); d.push(calc(d,11));
+  return `${d[0]}${d[1]}${d[2]}.${d[3]}${d[4]}${d[5]}.${d[6]}${d[7]}${d[8]}-${d[9]}${d[10]}`;
+}
+function genPIS(){ return `${randInt(100,999)}.${randInt(10000,99999)}.${randInt(10,99)}-${randInt(0,9)}`; }
+function genPhone(){ return `(19) 9${randInt(6000,9999)}-${randInt(1000,9999)}`; }
+function slugName(nome){ return nome.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z]+/g,'.'); }
+function escapeHtml(s){ if(s===undefined||s===null) return ''; return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function currentCompetencia(offsetMonths){
+  const d=new Date(); d.setMonth(d.getMonth()+(offsetMonths||0));
+  return pad2(d.getMonth()+1)+'/'+d.getFullYear();
+}
+function competenciaToDate(c){ const [m,y]=c.split('/'); return new Date(parseInt(y),parseInt(m)-1,1); }
+
+/* ==========================================================================
+   2. SEED — GERAÇÃO DE DADOS DE DEMONSTRAÇÃO
+   ========================================================================== */
+const Seed = {
+  runIfNeeded(){
+    if(Store.isInitialized()) return;
+    Seed.generateAll();
+    Store.markInitialized();
+  },
+  generateAll(){
+    Store.clearAll();
+    Seed.seedUsuarios();
+    Seed.seedDepartamentosCargos();
+    Seed.seedColaboradores();
+    Seed.seedAdmissoes();
+    Seed.seedDemissoes();
+    Seed.seedFerias();
+    Seed.seedAfastamentosLicencas();
+    Seed.seedBeneficiosDependentes();
+    Seed.seedPontoBancoHoras();
+    Seed.seedEscalas();
+    Seed.seedEventosFolha();
+    Seed.seedFolhaHoleritesEncargos();
+    Seed.seedEsocial();
+    Seed.seedConfiguracoes();
+    Seed.seedAuditoriaInicial();
+  },
+  seedUsuarios(){
+    const perfis=['Administrador','RH','Departamento Pessoal','Supervisor','Gestor','Financeiro','Auditor','Consulta'];
+    const list=[{id:1,usuario:'Admin',senha:'123',nome:'Administrador do Sistema',perfil:'Administrador',email:'admin@syssec.com.br',ativo:true,criadoEm:isoDate(new Date())}];
+    for(let i=0;i<14;i++){
+      const m=Math.random()>0.5; const nome=(m?pick(NOMES_M):pick(NOMES_F))+' '+pick(SOBRENOMES);
+      const perfil=perfis[(i%(perfis.length-1))+1];
+      list.push({id:i+2,usuario:slugName(nome).split('.')[0]+(i+2),senha:'123456',nome,perfil,email:slugName(nome)+'@syssec.com.br',ativo:Math.random()>0.12,criadoEm:isoDate(new Date())});
+    }
+    Store.set('usuarios',list);
+    localStorage.setItem(DB_PREFIX+'seq_usuarios', list.length);
+  },
+  seedDepartamentosCargos(){
+    const deps=DEPARTAMENTOS_NOMES.map((nome,i)=>({id:i+1,nome,centroCusto:'CC-'+(1000+i),responsavel:(pick(NOMES_M))+' '+pick(SOBRENOMES)}));
+    Store.set('departamentos',deps);
+    localStorage.setItem(DB_PREFIX+'seq_departamentos', deps.length);
+    const cargos=CARGOS_LIST.map((c,i)=>({id:i+1,nome:c.nome,cbo:c.cbo,salarioBase:c.salario}));
+    Store.set('cargos',cargos);
+    localStorage.setItem(DB_PREFIX+'seq_cargos', cargos.length);
+  },
+  seedColaboradores(){
+    const deps=Store.get('departamentos'); const cargos=Store.get('cargos');
+    const list=[]; const total=32;
+    for(let i=0;i<total;i++){
+      const m=Math.random()>0.48; const nome=(m?pick(NOMES_M):pick(NOMES_F))+' '+pick(SOBRENOMES)+' '+pick(SOBRENOMES);
+      const cargo=pick(cargos); const dep=pick(deps);
+      const admissao=randomDateBetween(new Date(2016,0,1), new Date(2026,5,30));
+      const nasc=randomDateBetween(new Date(1965,0,1), new Date(2005,11,31));
+      let status='ativo';
+      const r=Math.random();
+      if(r<0.08) status='ferias'; else if(r<0.14) status='afastado'; else if(r<0.18) status='demitido';
+      list.push({
+        id:i+1, matricula:'MAT'+(10000+i+1), nome, cpf:genCPF(), rg:randInt(10,49)+'.'+randInt(100,999)+'.'+randInt(100,999)+'-'+randInt(0,9),
+        sexo:m?'M':'F', dataNascimento:isoDate(nasc), dataAdmissao:isoDate(admissao), cargoId:cargo.id, departamentoId:dep.id,
+        salario:cargo.salarioBase + randInt(-150,400), status, email:slugName(nome)+'@syssec.com.br', telefone:genPhone(),
+        endereco:'Rua '+pick(['das Flores','São José','Barão de Itapura','Dom Pedro II','das Palmeiras'])+', '+randInt(10,2200)+' - Campinas/SP',
+        pis:genPIS(), ctps:randInt(100000,999999)+'/'+String(randInt(1,4)).padStart(4,'0'), banco:pick(['Bradesco','Itaú','Banco do Brasil','Santander','Caixa','Nubank']),
+        agencia:randInt(1000,9999).toString(), conta:randInt(10000,99999)+'-'+randInt(0,9), tipoContrato:pick(['CLT Indeterminado','CLT Indeterminado','CLT Indeterminado','CLT Determinado','Aprendiz'])
+      });
+    }
+    Store.set('colaboradores',list);
+    localStorage.setItem(DB_PREFIX+'seq_colaboradores', list.length);
+  },
+  seedAdmissoes(){
+    const cols=Store.get('colaboradores');
+    const list=cols.map((c,i)=>({id:i+1, colaboradorId:c.id, data:c.dataAdmissao, tipoContrato:c.tipoContrato,
+      cargoId:c.cargoId, departamentoId:c.departamentoId, salarioInicial:c.salario, examesAdmissionais:'Aprovado', observacoes:'Admissão processada via integração eSocial.'}));
+    Store.set('admissoes',list);
+    localStorage.setItem(DB_PREFIX+'seq_admissoes', list.length);
+  },
+  seedDemissoes(){
+    const cols=Store.get('colaboradores').filter(c=>c.status==='demitido');
+    const motivos=['Pedido de Demissão','Dispensa sem Justa Causa','Término de Contrato','Acordo (Art. 484-A)'];
+    const list=cols.map((c,i)=>{
+      const dataDem=randomDateBetween(competenciaToDate ? new Date(c.dataAdmissao) : new Date(), new Date(2026,6,1));
+      return {id:i+1, colaboradorId:c.id, data:isoDate(dataDem), motivo:pick(motivos), tipoAviso:pick(['Indenizado','Trabalhado']),
+      saldoFerias:randInt(0,30), saldo13:randInt(0,12), multaFgts:Math.random()>0.5, homologada:true,
+      verbaRescisoria: Math.round((c.salario*1.4 + randInt(200,1800))*100)/100 };
+    });
+    Store.set('demissoes',list);
+    localStorage.setItem(DB_PREFIX+'seq_demissoes', list.length);
+  },
+  seedFerias(){
+    const cols=Store.get('colaboradores');
+    const list=[]; let id=1;
+    cols.forEach(c=>{
+      const nRegs=Math.random()>0.4?2:1;
+      for(let k=0;k<nRegs;k++){
+        const inicioAq=randomDateBetween(new Date(2023,0,1), new Date(2025,6,1));
+        const fimAq=new Date(inicioAq); fimAq.setFullYear(fimAq.getFullYear()+1);
+        const gozoInicio=new Date(fimAq); gozoInicio.setDate(gozoInicio.getDate()+randInt(5,90));
+        const dias=pick([30,20,10]);
+        const gozoFim=new Date(gozoInicio); gozoFim.setDate(gozoFim.getDate()+dias-1);
+        const status = gozoFim < new Date() ? 'Gozadas' : (gozoInicio<new Date() && gozoFim>=new Date() ? 'Em Gozo' : 'Programadas');
+        list.push({id:id++, colaboradorId:c.id, periodoAquisitivoInicio:isoDate(inicioAq), periodoAquisitivoFim:isoDate(fimAq),
+          dataInicioGozo:isoDate(gozoInicio), dataFimGozo:isoDate(gozoFim), dias, abonoPecuniario:Math.random()>0.7, status});
+      }
+    });
+    Store.set('ferias',list);
+    localStorage.setItem(DB_PREFIX+'seq_ferias', list.length);
+  },
+  seedAfastamentosLicencas(){
+    const cols=Store.get('colaboradores').filter(c=>c.status==='afastado');
+    const tiposAfast=['Auxílio-Doença','Acidente de Trabalho','Doença Ocupacional','Auxílio-Doença Previdenciário'];
+    const afList=cols.map((c,i)=>{
+      const inicio=randomDateBetween(new Date(2026,0,1), new Date(2026,6,15));
+      const fim=new Date(inicio); fim.setDate(fim.getDate()+randInt(15,180));
+      return {id:i+1, colaboradorId:c.id, tipo:pick(tiposAfast), dataInicio:isoDate(inicio), dataFim:isoDate(fim),
+        cid:pick(['M54.5','S82.1','F32.1','M75.1','J45.0']), motivo:'Atestado médico anexado ao processo.', status: fim>new Date()?'Em andamento':'Encerrado'};
+    });
+    Store.set('afastamentos',afList);
+    localStorage.setItem(DB_PREFIX+'seq_afastamentos', afList.length);
+    const todos=Store.get('colaboradores');
+    const lic=[]; for(let i=0;i<15;i++){
+      const c=pick(todos); const tipo=pick(['Licença Maternidade','Licença Paternidade','Licença Casamento','Licença Óbito (Nojo)','Licença Serviço Militar']);
+      const dias= tipo==='Licença Maternidade'?180: tipo==='Licença Paternidade'?20: tipo==='Licença Casamento'?3: tipo==='Licença Óbito (Nojo)'?2:90;
+      const inicio=randomDateBetween(new Date(2025,6,1), new Date(2026,6,15));
+      const fim=new Date(inicio); fim.setDate(fim.getDate()+dias);
+      lic.push({id:i+1, colaboradorId:c.id, tipo, dataInicio:isoDate(inicio), dataFim:isoDate(fim), status: fim>new Date()?'Em andamento':'Encerrada'});
+    }
+    Store.set('licencas',lic);
+    localStorage.setItem(DB_PREFIX+'seq_licencas', lic.length);
+  },
+  seedBeneficiosDependentes(){
+    const beneficios=[
+      {id:1,nome:'Vale Refeição',tipo:'Alimentação',valor:33.90},
+      {id:2,nome:'Vale Alimentação',tipo:'Alimentação',valor:600.00},
+      {id:3,nome:'Vale Transporte',tipo:'Transporte',valor:264.00},
+      {id:4,nome:'Plano de Saúde',tipo:'Saúde',valor:410.00},
+      {id:5,nome:'Plano Odontológico',tipo:'Saúde',valor:38.00},
+      {id:6,nome:'Seguro de Vida',tipo:'Seguro',valor:22.00},
+      {id:7,nome:'Auxílio Creche',tipo:'Educação',valor:350.00},
+      {id:8,nome:'Auxílio Home Office',tipo:'Estrutura',valor:150.00},
+      {id:9,nome:'Gympass',tipo:'Bem-estar',valor:89.90},
+      {id:10,nome:'PLR - Participação nos Lucros',tipo:'Remuneração Variável',valor:0},
+    ];
+    Store.set('beneficios',beneficios);
+    localStorage.setItem(DB_PREFIX+'seq_beneficios', beneficios.length);
+    const cols=Store.get('colaboradores');
+    const rel=[]; let rid=1;
+    cols.forEach(c=>{
+      const qtd=randInt(2,5);
+      const escolhidos=new Set();
+      while(escolhidos.size<qtd) escolhidos.add(pick(beneficios).id);
+      escolhidos.forEach(bid=>rel.push({id:rid++, colaboradorId:c.id, beneficioId:bid}));
+    });
+    Store.set('colaboradorBeneficios',rel);
+    localStorage.setItem(DB_PREFIX+'seq_colaboradorBeneficios', rel.length);
+    const dep=[]; let did=1;
+    const parentescos=['Filho(a)','Cônjuge','Companheiro(a)','Pai','Mãe'];
+    for(let i=0;i<26;i++){
+      const c=pick(cols);
+      const nasc=randomDateBetween(new Date(1995,0,1), new Date(2023,0,1));
+      dep.push({id:did++, colaboradorId:c.id, nome:pick(NOMES_M.concat(NOMES_F))+' '+c.nome.split(' ').slice(-1)[0], parentesco:pick(parentescos),
+        dataNascimento:isoDate(nasc), cpf:genCPF(), irDependente:Math.random()>0.3});
+    }
+    Store.set('dependentes',dep);
+    localStorage.setItem(DB_PREFIX+'seq_dependentes', dep.length);
+  },
+  seedPontoBancoHoras(){
+    const cols=Store.get('colaboradores').filter(c=>c.status!=='demitido');
+    const list=[]; let id=1;
+    const hoje=new Date();
+    cols.forEach(c=>{
+      for(let d=13; d>=0; d--){
+        const dia=new Date(hoje); dia.setDate(dia.getDate()-d);
+        if(dia.getDay()===0 || dia.getDay()===6) continue;
+        const atraso= Math.random()>0.85 ? randInt(5,25):0;
+        const falta = Math.random()>0.94;
+        const entradaH=8, entradaM= atraso;
+        const extra= Math.random()>0.6 ? randInt(0,90):0;
+        const saidaH=17+Math.floor(extra/60), saidaM=(extra%60);
+        list.push({id:id++, colaboradorId:c.id, data:isoDate(dia), falta,
+          entrada: falta? null: `${pad2(entradaH)}:${pad2(entradaM)}`,
+          saidaAlmoco: falta? null: '12:00', retorno: falta? null: '13:00',
+          saida: falta? null: `${pad2(saidaH)}:${pad2(saidaM)}`,
+          horasTrabalhadas: falta?0: Math.round(((8*60+extra-atraso)/60)*100)/100,
+          horasExtras: falta?0: Math.round((extra/60)*100)/100,
+          atraso, adicionalNoturno:false });
+      }
+    });
+    Store.set('pontoEletronico',list);
+    localStorage.setItem(DB_PREFIX+'seq_pontoEletronico', list.length);
+    const bh=[]; let bid=1;
+    cols.forEach(c=>{
+      const creditos=Math.round(randInt(0,1400)/10)*10/60;
+      const debitos=Math.round(randInt(0,400)/10)*10/60;
+      bh.push({id:bid++, colaboradorId:c.id, competencia:currentCompetencia(0), saldoAnterior:Math.round((Math.random()*10-3)*100)/100,
+        creditos:Math.round(creditos*100)/100, debitos:Math.round(debitos*100)/100,
+        saldoAtual: Math.round((Math.random()*10-3+creditos-debitos)*100)/100});
+    });
+    Store.set('bancoHoras',bh);
+    localStorage.setItem(DB_PREFIX+'seq_bancoHoras', bh.length);
+  },
+  seedEscalas(){
+    const cols=Store.get('colaboradores').filter(c=>c.status!=='demitido');
+    const turnos=['Manhã (06h-14h)','Tarde (14h-22h)','Noite (22h-06h)','Comercial (08h-18h)','12x36 Diurno','12x36 Noturno'];
+    const list=cols.map((c,i)=>({id:i+1, colaboradorId:c.id, turno:pick(turnos), diasSemana:pick(['Seg a Sex','Seg a Sáb','Escala 12x36']),
+      vigenciaInicio:isoDate(randomDateBetween(new Date(2026,0,1),new Date())), observacoes:''}));
+    Store.set('escalas',list);
+    localStorage.setItem(DB_PREFIX+'seq_escalas', list.length);
+  },
+  seedEventosFolha(){
+    const list=[
+      {id:1,nome:'Salário Base',tipo:'Provento',incideINSS:true,incideFGTS:true,incideIRRF:true,fixo:true},
+      {id:2,nome:'Horas Extras 50%',tipo:'Provento',incideINSS:true,incideFGTS:true,incideIRRF:true,fixo:false},
+      {id:3,nome:'Horas Extras 100%',tipo:'Provento',incideINSS:true,incideFGTS:true,incideIRRF:true,fixo:false},
+      {id:4,nome:'Adicional Noturno',tipo:'Provento',incideINSS:true,incideFGTS:true,incideIRRF:true,fixo:false},
+      {id:5,nome:'DSR sobre Variáveis',tipo:'Provento',incideINSS:true,incideFGTS:true,incideIRRF:true,fixo:false},
+      {id:6,nome:'Comissões',tipo:'Provento',incideINSS:true,incideFGTS:true,incideIRRF:true,fixo:false},
+      {id:7,nome:'Bonificações',tipo:'Provento',incideINSS:true,incideFGTS:true,incideIRRF:true,fixo:false},
+      {id:8,nome:'Vale Transporte',tipo:'Desconto',incideINSS:false,incideFGTS:false,incideIRRF:false,fixo:false},
+      {id:9,nome:'Vale Refeição/Alimentação',tipo:'Desconto',incideINSS:false,incideFGTS:false,incideIRRF:false,fixo:false},
+      {id:10,nome:'Plano de Saúde',tipo:'Desconto',incideINSS:false,incideFGTS:false,incideIRRF:false,fixo:false},
+      {id:11,nome:'Faltas/Atrasos',tipo:'Desconto',incideINSS:false,incideFGTS:false,incideIRRF:false,fixo:false},
+      {id:12,nome:'Adiantamento Salarial',tipo:'Desconto',incideINSS:false,incideFGTS:false,incideIRRF:false,fixo:false},
+    ];
+    Store.set('eventosFolha',list);
+    localStorage.setItem(DB_PREFIX+'seq_eventosFolha', list.length);
+  },
+  seedFolhaHoleritesEncargos(){
+    const cols=Store.get('colaboradores').filter(c=>c.status!=='demitido');
+    const folha=[], holerites=[], encargos=[];
+    let fid=1, hid=1, eid=1;
+    for(let m=2; m>=0; m--){
+      const competencia=currentCompetencia(-m);
+      const fechada = m>0;
+      cols.forEach(c=>{
+        const base=c.salario;
+        const he50=randInt(0,1)? Math.round(randInt(0,12)*(base/220)*1.5*100)/100:0;
+        const he100=Math.random()>0.8? Math.round(randInt(0,6)*(base/220)*2*100)/100:0;
+        const adNot=Math.random()>0.85? Math.round(base*0.2*0.1*100)/100:0;
+        const dsr=Math.round((he50+he100)*0.18*100)/100;
+        const comissoes=Math.random()>0.7? randInt(100,900):0;
+        const bonific=Math.random()>0.9? randInt(150,500):0;
+        const proventoBruto=base+he50+he100+adNot+dsr+comissoes+bonific;
+        const vt=Math.round(base*0.06*100)/100;
+        const va=Math.random()>0.4?264:0;
+        const planoSaude=Math.random()>0.5?32:0;
+        const faltasDesc=Math.random()>0.9?Math.round((base/30)*100)/100:0;
+        const inss=CALC_INSS(proventoBruto);
+        const baseIrrf=proventoBruto-inss;
+        const irrf=CALC_IRRF(baseIrrf, Store.get('dependentes').filter(d=>d.colaboradorId===c.id).length);
+        const fgts=Math.round(proventoBruto*0.08*100)/100;
+        const totalDescontos=Math.round((inss+irrf+vt+va+planoSaude+faltasDesc)*100)/100;
+        const liquido=Math.round((proventoBruto-totalDescontos)*100)/100;
+        const reg={id:fid++, competencia, colaboradorId:c.id, salarioBase:base, horasExtras50:he50, horasExtras100:he100,
+          adicionalNoturno:adNot, dsr, comissoes, bonificacoes:bonific, vt, va, planoSaude, faltasDesc,
+          proventoBruto:Math.round(proventoBruto*100)/100, inss, irrf, fgts, totalDescontos, salarioLiquido:liquido,
+          status: fechada?'Fechada':'Aberta'};
+        folha.push(reg);
+        holerites.push({id:hid++, colaboradorId:c.id, competencia, folhaId:reg.id, geradoEm:isoDate(new Date())});
+        encargos.push({id:eid++, competencia, colaboradorId:c.id, fgts, inss, irrf, fgtsMulta40:Math.round(fgts*0.4*100)/100,
+          total:Math.round((fgts+inss+irrf)*100)/100});
+      });
+    }
+    Store.set('folhaPagamento',folha); localStorage.setItem(DB_PREFIX+'seq_folhaPagamento', folha.length);
+    Store.set('holerites',holerites); localStorage.setItem(DB_PREFIX+'seq_holerites', holerites.length);
+    Store.set('encargos',encargos); localStorage.setItem(DB_PREFIX+'seq_encargos', encargos.length);
+  },
+  seedEsocial(){
+    const eventos=['S-2200 Admissão','S-2206 Alteração Contratual','S-2299 Desligamento','S-1200 Remuneração','S-1210 Pagamentos',
+      'S-2230 Afastamento Temporário','S-1200 Fechamento de Folha','S-2400 Cadastro de Benefício'];
+    const cols=Store.get('colaboradores');
+    const list=[]; for(let i=0;i<18;i++){
+      list.push({id:i+1, tipo:pick(eventos), colaboradorId:pick(cols).id, dataEnvio:isoDate(randomDateBetween(new Date(2026,3,1),new Date())),
+        status:pick(['Aceito','Aceito','Aceito','Processando','Rejeitado']), protocolo:'1.2'+randInt(10,99)+'.'+randInt(100000000,999999999)});
+    }
+    Store.set('esocialEventos',list);
+    localStorage.setItem(DB_PREFIX+'seq_esocialEventos', list.length);
+  },
+  seedConfiguracoes(){
+    Store.set('configuracoes',[{id:1, empresa:'SysSec Tecnologia Ltda', cnpj:'42.118.556/0001-70', logoIniciais:'SD',
+      tema:'light', idioma:'pt-BR', moeda:'BRL', jornadaSemanal:44, jornadaDiaria:8,
+      percHe50:50, percHe100:100, percAdNoturno:20, percFgts:8, percFgtsMulta:40,
+      enderecoEmpresa:'Av. das Indústrias, 1500 - Campinas/SP', telefoneEmpresa:'(19) 3234-5678',
+      whatsapp:'5519996000000', linkedin:'https://www.linkedin.com/in/marcellsouza'}]);
+  },
+  seedAuditoriaInicial(){
+    const acoes=['Login','Inclusão','Alteração','Exclusão','Fechamento de Folha','Geração de Holerite'];
+    const list=[]; for(let i=0;i<15;i++){
+      list.push({id:i+1, usuario:'Admin', data:isoDate(randomDateBetween(new Date(2026,5,1),new Date())), hora:`${pad2(randInt(7,19))}:${pad2(randInt(0,59))}:${pad2(randInt(0,59))}`,
+        acao:pick(acoes), tela:pick(['Colaboradores','Folha de Pagamento','Férias','Ponto Eletrônico','Usuários']), navegador:navigator.userAgent.split(') ')[0]+')'});
+    }
+    Store.set('auditoria',list);
+    localStorage.setItem(DB_PREFIX+'seq_auditoria', list.length);
+  }
+};
+
+/* ==========================================================================
+   3. CALC — MOTOR DE CÁLCULO (INSS / IRRF / FGTS / PONTO)
+   ========================================================================== */
+function CALC_INSS(base){
+  const faixas=[[1412.00,0.075],[2666.68,0.09],[4000.03,0.12],[7786.02,0.14]];
+  let inss=0, anterior=0;
+  for(const [teto,aliq] of faixas){
+    if(base>anterior){ inss += (Math.min(base,teto)-anterior)*aliq; anterior=teto; } else break;
+  }
+  return Math.round(inss*100)/100;
+}
+function CALC_IRRF(baseAposInss, numDependentes){
+  const deducaoDep=189.59*(numDependentes||0);
+  const base=baseAposInss-deducaoDep;
+  let aliq=0, deducao=0;
+  if(base<=2259.20){ aliq=0; deducao=0; }
+  else if(base<=2826.65){ aliq=0.075; deducao=169.44; }
+  else if(base<=3751.05){ aliq=0.15; deducao=381.44; }
+  else if(base<=4664.68){ aliq=0.225; deducao=662.77; }
+  else { aliq=0.275; deducao=896.00; }
+  const irrf=Math.max(0, base*aliq-deducao);
+  return Math.round(irrf*100)/100;
+}
+function CALC_FGTS(base,perc){ return Math.round(base*((perc||8)/100)*100)/100; }
+
+/* ==========================================================================
+   4. AUTH — SESSÃO E PERMISSÕES
+   ========================================================================== */
+const PERMISSOES_PERFIL = {
+  'Administrador': ['*'],
+  'RH': ['dashboard','colaboradores','admissao','demissao','ferias','afastamentos','licencas','beneficios','dependentes','esocial','relatorios','eventos'],
+  'Departamento Pessoal': ['dashboard','colaboradores','admissao','demissao','folha','holerites','ponto','bancoHoras','ferias','afastamentos','licencas','encargos','esocial','relatorios'],
+  'Supervisor': ['dashboard','colaboradores','ponto','bancoHoras','ferias','relatorios'],
+  'Gestor': ['dashboard','colaboradores','folha','ferias','afastamentos','relatorios'],
+  'Financeiro': ['dashboard','folha','holerites','encargos','relatorios'],
+  'Auditor': ['dashboard','auditoria','relatorios'],
+  'Consulta': ['dashboard','colaboradores','relatorios'],
+};
+const AUTH = {
+  session:null,
+  timeoutHandle:null,
+  INACTIVITY_MS: 15*60*1000,
+  login(usuario,senha){
+    const users=Store.get('usuarios');
+    const u=users.find(x=>x.usuario.toLowerCase()===usuario.trim().toLowerCase() && x.senha===senha);
+    if(!u) return {ok:false, msg:'Usuário ou senha inválidos.'};
+    if(!u.ativo) return {ok:false, msg:'Este usuário está inativo. Contate o administrador.'};
+    AUTH.session={id:u.id, nome:u.nome, usuario:u.usuario, perfil:u.perfil, loginEm:new Date().toISOString()};
+    sessionStorage.setItem(DB_PREFIX+'session', JSON.stringify(AUTH.session));
+    Audit.log('Login','Autenticação');
+    AUTH.resetInactivityTimer();
+    return {ok:true};
+  },
+  restore(){
+    try{ const s=JSON.parse(sessionStorage.getItem(DB_PREFIX+'session')); if(s){ AUTH.session=s; return true;} }catch(e){}
+    return false;
+  },
+  logout(silent){
+    if(AUTH.session && !silent) Audit.log('Logout','Autenticação');
+    AUTH.session=null;
+    sessionStorage.removeItem(DB_PREFIX+'session');
+    clearTimeout(AUTH.timeoutHandle);
+    showLogin();
+  },
+  resetInactivityTimer(){
+    clearTimeout(AUTH.timeoutHandle);
+    AUTH.timeoutHandle=setTimeout(()=>{
+      Toast.show('warn','Sessão encerrada','Você foi desconectado por inatividade.');
+      AUTH.logout(true);
+    }, AUTH.INACTIVITY_MS);
+  },
+  can(moduleKey){
+    if(!AUTH.session) return false;
+    const perms=PERMISSOES_PERFIL[AUTH.session.perfil]||[];
+    return perms.includes('*') || perms.includes(moduleKey);
+  }
+};
+['click','keydown','mousemove','touchstart','scroll'].forEach(evt=>{
+  document.addEventListener(evt, ()=>{ if(AUTH.session) AUTH.resetInactivityTimer(); }, {passive:true});
+});
+
+/* ==========================================================================
+   5. AUDIT — LOG DE AUDITORIA
+   ========================================================================== */
+const Audit = {
+  log(acao,tela){
+    const now=new Date();
+    Store.add('auditoria', {usuario: AUTH.session? AUTH.session.usuario:'Sistema', data:isoDate(now),
+      hora: pad2(now.getHours())+':'+pad2(now.getMinutes())+':'+pad2(now.getSeconds()),
+      acao, tela: tela||Router.current, navegador: navigator.userAgent.split(') ')[0]+')'});
+  }
+};
+
+/* ==========================================================================
+   6. TOAST
+   ========================================================================== */
+const Toast = {
+  show(type,title,msg){
+    const host=document.getElementById('toastHost');
+    const el=document.createElement('div');
+    el.className='toast '+type;
+    const icon = type==='success'?ICONS.check: type==='error'?ICONS.x: type==='warn'?ICONS.alert:ICONS.info;
+    const color = type==='success'?'var(--ok)': type==='error'?'var(--danger)': type==='warn'?'var(--warn)':'var(--info)';
+    el.innerHTML=`<span style="color:${color}">${icon}</span><div class="msg"><b>${escapeHtml(title)}</b>${msg?'<span>'+escapeHtml(msg)+'</span>':''}</div>`;
+    host.appendChild(el);
+    setTimeout(()=>{ el.style.transition='opacity .3s,transform .3s'; el.style.opacity='0'; el.style.transform='translateX(30px)'; setTimeout(()=>el.remove(),300); }, 3600);
+  }
+};
+
+/* ==========================================================================
+   7. MODAL
+   ========================================================================== */
+const Modal = {
+  open(title,bodyHtml,footHtml,size){
+    const box=document.getElementById('modalBox');
+    box.className='modal'+(size?(' '+size):'');
+    document.getElementById('modalTitle').textContent=title;
+    document.getElementById('modalBody').innerHTML=bodyHtml;
+    document.getElementById('modalFoot').innerHTML=footHtml||'';
+    document.getElementById('modalOverlay').classList.add('open');
+  },
+  close(){ document.getElementById('modalOverlay').classList.remove('open'); },
+  confirm(title,msg,onConfirm,confirmLabel,danger){
+    Modal.open(title, `<p style="color:var(--ink-soft); font-size:13.5px; line-height:1.6;">${msg}</p>`,
+      `<button class="btn btn-ghost" onclick="Modal.close()">Cancelar</button>
+       <button class="btn ${danger?'btn-danger':'btn-primary'}" id="modalConfirmBtn">${confirmLabel||'Confirmar'}</button>`, 'modal-sm');
+    document.getElementById('modalConfirmBtn').onclick=()=>{ onConfirm(); Modal.close(); };
+  }
+};
+document.getElementById('modalCloseBtn').addEventListener('click', Modal.close);
+document.getElementById('modalOverlay').addEventListener('click', e=>{ if(e.target.id==='modalOverlay') Modal.close(); });
+
+/* ==========================================================================
+   8. CRUD ENGINE — TABELA GENÉRICA REUTILIZÁVEL
+   (pesquisa, ordenação, paginação, filtros, modais de formulário, exclusão)
+   ========================================================================== */
+const TableState = {};
+function tstate(key){
+  if(!TableState[key]) TableState[key]={search:'', sortKey:null, sortDir:1, page:1, pageSize:10, filters:{}};
+  return TableState[key];
+}
+function fieldInputHtml(f, value){
+  const val = value===undefined||value===null? (f.default!==undefined?f.default:'') : value;
+  const id='f_'+f.key;
+  if(f.type==='select'){
+    const opts=(typeof f.options==='function'?f.options():f.options)||[];
+    return `<select id="${id}" ${f.required?'required':''}>${f.placeholder?`<option value="">${escapeHtml(f.placeholder)}</option>`:''}${opts.map(o=>`<option value="${escapeHtml(o.value)}" ${String(o.value)===String(val)?'selected':''}>${escapeHtml(o.label)}</option>`).join('')}</select>`;
+  }
+  if(f.type==='textarea'){
+    return `<textarea id="${id}" rows="${f.rows||3}" ${f.required?'required':''}>${escapeHtml(val)}</textarea>`;
+  }
+  if(f.type==='checkbox'){
+    return `<label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-soft);margin-top:6px;"><input type="checkbox" id="${id}" ${val?'checked':''} style="width:16px;height:16px;">${f.checkLabel||''}</label>`;
+  }
+  const type=f.type||'text';
+  return `<input type="${type}" id="${id}" value="${escapeHtml(val)}" ${f.required?'required':''} ${f.step?`step="${f.step}"`:''} ${f.placeholder?`placeholder="${escapeHtml(f.placeholder)}"`:''}>`;
+}
+function readFieldValue(f){
+  const el=document.getElementById('f_'+f.key);
+  if(!el) return undefined;
+  if(f.type==='checkbox') return el.checked;
+  if(f.type==='number'||f.type==='money') return el.value===''?null:parseFloat(el.value);
+  if(f.type==='select' && /Id$/.test(f.key)) return el.value===''?null:parseInt(el.value,10);
+  return el.value;
+}
+function buildFormHtml(fields, record){
+  record=record||{};
+  return `<div class="form-grid">${fields.map(f=>`
+    <div class="${f.span2?'span-2':''}">
+      ${f.type!=='checkbox'?`<label style="display:block;font-size:12.5px;font-weight:600;color:var(--ink-soft);margin-bottom:6px;">${escapeHtml(f.label)}${f.required?' *':''}</label>`:''}
+      ${fieldInputHtml(f, record[f.key])}
+      ${f.help?`<div class="help-text">${escapeHtml(f.help)}</div>`:''}
+    </div>`).join('')}</div>`;
+}
+
+function renderCrudPage(cfg){
+  // cfg: {key,title,subtitle,collection,columns,fields,searchFields,filters,newLabel,
+  //       canCreate,canEdit,canDelete,onBeforeSave,rowExtraActions,emptyIcon,customHeaderActions}
+  const st=tstate(cfg.key);
+  let data=Store.get(cfg.collection).slice();
+  if(cfg.decorate) data=data.map(cfg.decorate);
+  // filtros
+  (cfg.filters||[]).forEach(f=>{
+    const v=st.filters[f.key];
+    if(v){ data=data.filter(r=> String(r[f.key])===String(v)); }
+  });
+  // busca
+  if(st.search){
+    const q=st.search.toLowerCase();
+    const fields=cfg.searchFields||cfg.columns.map(c=>c.key);
+    data=data.filter(r=> fields.some(k=> String(r[k]||'').toLowerCase().includes(q)));
+  }
+  // ordenação
+  if(st.sortKey){
+    data.sort((a,b)=>{
+      let va=a[st.sortKey], vb=b[st.sortKey];
+      if(typeof va==='string') va=va.toLowerCase(); if(typeof vb==='string') vb=vb.toLowerCase();
+      if(va<vb) return -1*st.sortDir; if(va>vb) return 1*st.sortDir; return 0;
+    });
+  }
+  const total=data.length;
+  const pages=Math.max(1,Math.ceil(total/st.pageSize));
+  st.page=Math.min(st.page,pages);
+  const pageData=data.slice((st.page-1)*st.pageSize, st.page*st.pageSize);
+
+  const filtersHtml=(cfg.filters||[]).map(f=>{
+    const opts=(typeof f.options==='function'?f.options():f.options)||[];
+    return `<select onchange="TableState['${cfg.key}'].filters['${f.key}']=this.value; TableState['${cfg.key}'].page=1; Router.render();">
+      <option value="">${escapeHtml(f.label)}: Todos</option>
+      ${opts.map(o=>`<option value="${escapeHtml(o.value)}" ${String(st.filters[f.key])===String(o.value)?'selected':''}>${escapeHtml(o.label)}</option>`).join('')}
+    </select>`;
+  }).join('');
+
+  const theadHtml=`<tr>${cfg.columns.map(c=>{
+    const isSorted=st.sortKey===c.key;
+    return `<th onclick="sortCrud('${cfg.key}','${c.key}')">${escapeHtml(c.label)}${c.sortable!==false?`<span class="sort-arrow ${isSorted?'sorted':''}">${isSorted?(st.sortDir===1?'▲':'▼'):'⇅'}</span>`:''}</th>`;
+  }).join('')}<th style="text-align:right;">Ações</th></tr>`;
+
+  const tbodyHtml = pageData.length===0 ? '' : pageData.map(r=>{
+    const cells=cfg.columns.map(c=> `<td>${c.render? c.render(r): escapeHtml(r[c.key])}</td>`).join('');
+    const extra = cfg.rowExtraActions? cfg.rowExtraActions(r):'';
+    return `<tr>${cells}<td><div class="cell-actions" style="justify-content:flex-end;">
+      ${extra}
+      ${cfg.canView!==false?`<button class="btn-icon" title="Visualizar" onclick="viewCrudRecord('${cfg.key}', ${r.id})">${ICONS.view}</button>`:''}
+      ${cfg.canEdit!==false?`<button class="btn-icon" title="Editar" onclick="editCrudRecord('${cfg.key}', ${r.id})">${ICONS.edit}</button>`:''}
+      ${cfg.canDelete!==false?`<button class="btn-icon" title="Excluir" onclick="deleteCrudRecord('${cfg.key}', ${r.id})">${ICONS.del}</button>`:''}
+    </div></td></tr>`;
+  }).join('');
+
+  const emptyHtml = `<div class="empty-state">${cfg.emptyIcon||ICONS.info}<div>Nenhum registro encontrado.</div></div>`;
+
+  let pgHtml='';
+  for(let p=1;p<=pages;p++){
+    if(pages>7 && Math.abs(p-st.page)>2 && p!==1 && p!==pages){ if(p===2||p===pages-1) pgHtml+=`<span style="padding:0 4px;color:var(--ink-faint)">…</span>`; continue; }
+    pgHtml+=`<button class="pg-btn ${p===st.page?'active':''}" onclick="TableState['${cfg.key}'].page=${p}; Router.render();">${p}</button>`;
+  }
+
+  return `
+  <div class="page-header">
+    <div><h2>${escapeHtml(cfg.title)}</h2>${cfg.subtitle?`<p>${escapeHtml(cfg.subtitle)}</p>`:''}</div>
+    <div class="page-actions">
+      ${cfg.customHeaderActions||''}
+      <button class="btn btn-ghost btn-sm" onclick="exportCsv('${cfg.key}')">${ICONS.relatorios} Exportar CSV</button>
+      ${cfg.canCreate!==false?`<button class="btn btn-primary btn-sm" onclick="newCrudRecord('${cfg.key}')">${ICONS.plus} ${escapeHtml(cfg.newLabel||'Novo')}</button>`:''}
+    </div>
+  </div>
+  <div class="table-wrap">
+    <div class="table-toolbar">
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        <input type="text" placeholder="Pesquisar..." value="${escapeHtml(st.search)}" oninput="TableState['${cfg.key}'].search=this.value; TableState['${cfg.key}'].page=1; Router.render();">
+      </div>
+      ${filtersHtml}
+      <select style="margin-left:auto" onchange="TableState['${cfg.key}'].pageSize=parseInt(this.value); TableState['${cfg.key}'].page=1; Router.render();">
+        ${[10,20,50,100].map(n=>`<option value="${n}" ${st.pageSize===n?'selected':''}>${n} por página</option>`).join('')}
+      </select>
+    </div>
+    <div class="table-scroll">
+      <table class="data-table"><thead>${theadHtml}</thead><tbody>${tbodyHtml}</tbody></table>
+      ${pageData.length===0?emptyHtml:''}
+    </div>
+    <div class="table-footer">
+      <div class="info">Mostrando ${pageData.length===0?0:((st.page-1)*st.pageSize+1)}–${Math.min(st.page*st.pageSize,total)} de ${total} registros</div>
+      <div class="pagination">
+        <button class="pg-btn" ${st.page===1?'disabled':''} onclick="TableState['${cfg.key}'].page=${st.page-1}; Router.render();">‹</button>
+        ${pgHtml}
+        <button class="pg-btn" ${st.page===pages?'disabled':''} onclick="TableState['${cfg.key}'].page=${st.page+1}; Router.render();">›</button>
+      </div>
+    </div>
+  </div>`;
+}
+function sortCrud(key,col){
+  const st=tstate(key);
+  if(st.sortKey===col) st.sortDir*=-1; else { st.sortKey=col; st.sortDir=1; }
+  Router.render();
+}
+function newCrudRecord(key){
+  const cfg=MODULES[key];
+  Modal.open('Novo Registro — '+cfg.title, buildFormHtml(cfg.fields, cfg.defaults?cfg.defaults():{}), `
+    <button class="btn btn-ghost" onclick="Modal.close()">Cancelar</button>
+    <button class="btn btn-primary" onclick="saveCrudRecord('${key}', null)">Salvar</button>`, cfg.modalSize);
+}
+function editCrudRecord(key,id){
+  const cfg=MODULES[key];
+  const rec=Store.find(cfg.collection,id);
+  Modal.open('Editar — '+cfg.title, buildFormHtml(cfg.fields, rec), `
+    <button class="btn btn-ghost" onclick="Modal.close()">Cancelar</button>
+    <button class="btn btn-primary" onclick="saveCrudRecord('${key}', ${id})">Salvar Alterações</button>`, cfg.modalSize);
+}
+function viewCrudRecord(key,id){
+  const cfg=MODULES[key];
+  const rec=Store.find(cfg.collection,id);
+  if(cfg.onView) return cfg.onView(rec);
+  const rows=cfg.fields.map(f=>{
+    let v=rec[f.key];
+    if(f.type==='select'){ const opts=(typeof f.options==='function'?f.options():f.options)||[]; const o=opts.find(x=>String(x.value)===String(v)); v=o?o.label:v; }
+    if(f.type==='checkbox') v = v? 'Sim':'Não';
+    if(f.type==='money') v = fmtMoney(v);
+    return `<div class="list-row"><div class="txt"><div class="s">${escapeHtml(f.label)}</div><div class="m">${escapeHtml(v===null||v===undefined||v===''?'—':v)}</div></div></div>`;
+  }).join('');
+  Modal.open('Detalhes — '+cfg.title, rows, `<button class="btn btn-primary" onclick="Modal.close()">Fechar</button>`, cfg.modalSize);
+}
+function saveCrudRecord(key,id){
+  const cfg=MODULES[key];
+  const record={};
+  for(const f of cfg.fields){
+    if(f.required){
+      const v=readFieldValue(f);
+      if(v===''||v===null||v===undefined){ Toast.show('error','Campo obrigatório', 'Preencha: '+f.label); return; }
+    }
+    record[f.key]=readFieldValue(f);
+  }
+  if(cfg.onBeforeSave){ const res=cfg.onBeforeSave(record,id); if(res===false) return; }
+  if(id){ Store.update(cfg.collection,id,record); Toast.show('success','Registro atualizado', cfg.title+' salvo com sucesso.'); Audit.log('Alteração',cfg.title); }
+  else{ Store.add(cfg.collection,record); Toast.show('success','Registro criado', cfg.title+' cadastrado com sucesso.'); Audit.log('Inclusão',cfg.title); }
+  Modal.close();
+  Router.render();
+}
+function deleteCrudRecord(key,id){
+  const cfg=MODULES[key];
+  Modal.confirm('Excluir registro', 'Tem certeza que deseja excluir este registro de <b>'+escapeHtml(cfg.title)+'</b>? Esta ação não pode ser desfeita.', ()=>{
+    Store.remove(cfg.collection,id);
+    Toast.show('success','Excluído','Registro removido com sucesso.');
+    Audit.log('Exclusão',cfg.title);
+    Router.render();
+  }, 'Excluir', true);
+}
+function exportCsv(key){
+  const cfg=MODULES[key];
+  const data=Store.get(cfg.collection);
+  if(!data.length){ Toast.show('warn','Nada para exportar','Não há registros nesta tela.'); return; }
+  const cols=cfg.columns.map(c=>c.key);
+  const header=cfg.columns.map(c=>c.label).join(';');
+  const lines=data.map(r=>cols.map(k=>('"'+String(r[k]===undefined?'':r[k]).replace(/"/g,'""')+'"')).join(';'));
+  const csv='\uFEFF'+header+'\n'+lines.join('\n');
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=cfg.key+'-export.csv'; a.click();
+  Audit.log('Exportação CSV', cfg.title);
+  Toast.show('success','Exportado', 'Arquivo CSV gerado com sucesso.');
+}
+
+/* ==========================================================================
+   9. LOOKUPS
+   ========================================================================== */
+function colaboradorNome(id){ const c=Store.find('colaboradores',id); return c?c.nome:'—'; }
+function colaboradorObj(id){ return Store.find('colaboradores',id)||{}; }
+function departamentoNome(id){ const d=Store.find('departamentos',id); return d?d.nome:'—'; }
+function cargoNome(id){ const c=Store.find('cargos',id); return c?c.nome:'—'; }
+function colaboradorOptions(){ return Store.get('colaboradores').map(c=>({value:c.id,label:c.nome+' — '+c.matricula})); }
+function departamentoOptions(){ return Store.get('departamentos').map(d=>({value:d.id,label:d.nome})); }
+function cargoOptions(){ return Store.get('cargos').map(c=>({value:c.id,label:c.nome})); }
+function statusColaboradorPill(status){
+  const map={ativo:['pill-ok','Ativo'], afastado:['pill-warn','Afastado'], ferias:['pill-info','Em Férias'], demitido:['pill-danger','Demitido']};
+  const [cls,label]=map[status]||['pill-muted',status];
+  return `<span class="status-pill ${cls}">${label}</span>`;
+}
+
+/* ==========================================================================
+   10. MODULES — CONFIGURAÇÃO DE CADA TELA (CRUD genérico)
+   ========================================================================== */
+const MODULES = {
+  colaboradores:{
+    key:'colaboradores', title:'Colaboradores', subtitle:'Cadastro completo do quadro de funcionários', collection:'colaboradores', modalSize:'modal-lg',
+    searchFields:['nome','cpf','matricula','email'],
+    columns:[
+      {key:'matricula',label:'Matrícula'},
+      {key:'nome',label:'Nome'},
+      {key:'cargoId',label:'Cargo', render:r=>escapeHtml(cargoNome(r.cargoId))},
+      {key:'departamentoId',label:'Departamento', render:r=>escapeHtml(departamentoNome(r.departamentoId))},
+      {key:'dataAdmissao',label:'Admissão', render:r=>fmtDate(r.dataAdmissao)},
+      {key:'salario',label:'Salário', render:r=>fmtMoney(r.salario)},
+      {key:'status',label:'Status', render:r=>statusColaboradorPill(r.status)},
+    ],
+    filters:[{key:'departamentoId',label:'Depto',options:departamentoOptions},{key:'status',label:'Status',options:[{value:'ativo',label:'Ativo'},{value:'afastado',label:'Afastado'},{value:'ferias',label:'Em Férias'},{value:'demitido',label:'Demitido'}]}],
+    fields:[
+      {key:'nome',label:'Nome Completo',required:true,span2:true},
+      {key:'matricula',label:'Matrícula',required:true},
+      {key:'cpf',label:'CPF',required:true},
+      {key:'rg',label:'RG'},
+      {key:'sexo',label:'Sexo',type:'select',options:[{value:'M',label:'Masculino'},{value:'F',label:'Feminino'}]},
+      {key:'dataNascimento',label:'Data de Nascimento',type:'date'},
+      {key:'dataAdmissao',label:'Data de Admissão',type:'date',required:true},
+      {key:'cargoId',label:'Cargo',type:'select',options:cargoOptions,required:true},
+      {key:'departamentoId',label:'Departamento',type:'select',options:departamentoOptions,required:true},
+      {key:'salario',label:'Salário',type:'number',step:'0.01',required:true},
+      {key:'status',label:'Status',type:'select',options:[{value:'ativo',label:'Ativo'},{value:'afastado',label:'Afastado'},{value:'ferias',label:'Em Férias'},{value:'demitido',label:'Demitido'}]},
+      {key:'email',label:'E-mail',type:'email'},
+      {key:'telefone',label:'Telefone'},
+      {key:'endereco',label:'Endereço',span2:true},
+      {key:'pis',label:'PIS/PASEP'},
+      {key:'ctps',label:'CTPS'},
+      {key:'banco',label:'Banco'},
+      {key:'agencia',label:'Agência'},
+      {key:'conta',label:'Conta'},
+      {key:'tipoContrato',label:'Tipo de Contrato',type:'select',options:[{value:'CLT Indeterminado',label:'CLT Indeterminado'},{value:'CLT Determinado',label:'CLT Determinado'},{value:'Aprendiz',label:'Aprendiz'},{value:'Estágio',label:'Estágio'}]},
+    ],
+    defaults:()=>({matricula:'MAT'+(10000+Store.get('colaboradores').length+1), status:'ativo'})
+  },
+  admissao:{
+    key:'admissao', title:'Admissões', subtitle:'Processos de admissão e integração eSocial', collection:'admissoes', modalSize:'modal-lg',
+    searchFields:[], 
+    columns:[
+      {key:'colaboradorId',label:'Colaborador', render:r=>escapeHtml(colaboradorNome(r.colaboradorId))},
+      {key:'data',label:'Data', render:r=>fmtDate(r.data)},
+      {key:'tipoContrato',label:'Contrato'},
+      {key:'cargoId',label:'Cargo',render:r=>escapeHtml(cargoNome(r.cargoId))},
+      {key:'salarioInicial',label:'Salário Inicial',render:r=>fmtMoney(r.salarioInicial)},
+      {key:'examesAdmissionais',label:'Exames'},
+    ],
+    fields:[
+      {key:'colaboradorId',label:'Colaborador',type:'select',options:colaboradorOptions,required:true,span2:true},
+      {key:'data',label:'Data de Admissão',type:'date',required:true},
+      {key:'tipoContrato',label:'Tipo de Contrato',type:'select',options:[{value:'CLT Indeterminado',label:'CLT Indeterminado'},{value:'CLT Determinado',label:'CLT Determinado'},{value:'Aprendiz',label:'Aprendiz'},{value:'Estágio',label:'Estágio'}]},
+      {key:'cargoId',label:'Cargo',type:'select',options:cargoOptions},
+      {key:'departamentoId',label:'Departamento',type:'select',options:departamentoOptions},
+      {key:'salarioInicial',label:'Salário Inicial',type:'number',step:'0.01'},
+      {key:'examesAdmissionais',label:'Exames Admissionais',type:'select',options:[{value:'Aprovado',label:'Aprovado'},{value:'Pendente',label:'Pendente'}]},
+      {key:'observacoes',label:'Observações',type:'textarea',span2:true},
+    ]
+  },
+  demissao:{
+    key:'demissao', title:'Demissões', subtitle:'Processos de rescisão contratual e verbas', collection:'demissoes', modalSize:'modal-lg',
+    columns:[
+      {key:'colaboradorId',label:'Colaborador', render:r=>escapeHtml(colaboradorNome(r.colaboradorId))},
+      {key:'data',label:'Data',render:r=>fmtDate(r.data)},
+      {key:'motivo',label:'Motivo'},
+      {key:'tipoAviso',label:'Aviso Prévio'},
+      {key:'verbaRescisoria',label:'Verba Rescisória',render:r=>fmtMoney(r.verbaRescisoria)},
+      {key:'homologada',label:'Homologada',render:r=>r.homologada?`<span class="status-pill pill-ok">Sim</span>`:`<span class="status-pill pill-warn">Pendente</span>`},
+    ],
+    fields:[
+      {key:'colaboradorId',label:'Colaborador',type:'select',options:colaboradorOptions,required:true,span2:true},
+      {key:'data',label:'Data de Desligamento',type:'date',required:true},
+      {key:'motivo',label:'Motivo',type:'select',options:[{value:'Pedido de Demissão',label:'Pedido de Demissão'},{value:'Dispensa sem Justa Causa',label:'Dispensa sem Justa Causa'},{value:'Dispensa com Justa Causa',label:'Dispensa com Justa Causa'},{value:'Término de Contrato',label:'Término de Contrato'},{value:'Acordo (Art. 484-A)',label:'Acordo (Art. 484-A)'}]},
+      {key:'tipoAviso',label:'Aviso Prévio',type:'select',options:[{value:'Indenizado',label:'Indenizado'},{value:'Trabalhado',label:'Trabalhado'},{value:'Dispensado',label:'Dispensado'}]},
+      {key:'saldoFerias',label:'Saldo de Férias (dias)',type:'number'},
+      {key:'saldo13',label:'Saldo 13º (avos)',type:'number'},
+      {key:'verbaRescisoria',label:'Verba Rescisória Total',type:'number',step:'0.01'},
+      {key:'multaFgts',label:'Multa FGTS 40%',type:'checkbox',checkLabel:'Aplicável'},
+      {key:'homologada',label:'Homologação',type:'checkbox',checkLabel:'Homologada'},
+    ],
+    onBeforeSave:(rec,id)=>{ if(!id){ Store.update('colaboradores',rec.colaboradorId,{status:'demitido'}); } return true; }
+  },
+  ferias:{
+    key:'ferias', title:'Férias', subtitle:'Períodos aquisitivos e programação de gozo', collection:'ferias', modalSize:'modal-lg',
+    columns:[
+      {key:'colaboradorId',label:'Colaborador',render:r=>escapeHtml(colaboradorNome(r.colaboradorId))},
+      {key:'periodoAquisitivoFim',label:'Período Aquisitivo',render:r=>fmtDate(r.periodoAquisitivoInicio)+' – '+fmtDate(r.periodoAquisitivoFim)},
+      {key:'dataInicioGozo',label:'Início do Gozo',render:r=>fmtDate(r.dataInicioGozo)},
+      {key:'dias',label:'Dias'},
+      {key:'status',label:'Status',render:r=>{const m={'Gozadas':'pill-ok','Em Gozo':'pill-info','Programadas':'pill-warn'}; return `<span class="status-pill ${m[r.status]||'pill-muted'}">${r.status}</span>`;}},
+    ],
+    filters:[{key:'status',label:'Status',options:[{value:'Gozadas',label:'Gozadas'},{value:'Em Gozo',label:'Em Gozo'},{value:'Programadas',label:'Programadas'}]}],
+    fields:[
+      {key:'colaboradorId',label:'Colaborador',type:'select',options:colaboradorOptions,required:true,span2:true},
+      {key:'periodoAquisitivoInicio',label:'Início Período Aquisitivo',type:'date',required:true},
+      {key:'periodoAquisitivoFim',label:'Fim Período Aquisitivo',type:'date',required:true},
+      {key:'dataInicioGozo',label:'Início do Gozo',type:'date',required:true},
+      {key:'dataFimGozo',label:'Fim do Gozo',type:'date',required:true},
+      {key:'dias',label:'Dias de Gozo',type:'number',required:true},
+      {key:'abonoPecuniario',label:'Abono Pecuniário',type:'checkbox',checkLabel:'Vender 1/3 de férias'},
+      {key:'status',label:'Status',type:'select',options:[{value:'Programadas',label:'Programadas'},{value:'Em Gozo',label:'Em Gozo'},{value:'Gozadas',label:'Gozadas'}]},
+    ]
+  },
+  afastamentos:{
+    key:'afastamentos', title:'Afastamentos', subtitle:'Auxílio-doença, acidentes de trabalho e afastamentos previdenciários', collection:'afastamentos', modalSize:'modal-lg',
+    columns:[
+      {key:'colaboradorId',label:'Colaborador',render:r=>escapeHtml(colaboradorNome(r.colaboradorId))},
+      {key:'tipo',label:'Tipo'},{key:'dataInicio',label:'Início',render:r=>fmtDate(r.dataInicio)},
+      {key:'dataFim',label:'Fim Previsto',render:r=>fmtDate(r.dataFim)},{key:'cid',label:'CID'},
+      {key:'status',label:'Status',render:r=>`<span class="status-pill ${r.status==='Em andamento'?'pill-warn':'pill-ok'}">${r.status}</span>`},
+    ],
+    fields:[
+      {key:'colaboradorId',label:'Colaborador',type:'select',options:colaboradorOptions,required:true,span2:true},
+      {key:'tipo',label:'Tipo de Afastamento',type:'select',options:[{value:'Auxílio-Doença',label:'Auxílio-Doença'},{value:'Acidente de Trabalho',label:'Acidente de Trabalho'},{value:'Doença Ocupacional',label:'Doença Ocupacional'},{value:'Auxílio-Doença Previdenciário',label:'Auxílio-Doença Previdenciário'}]},
+      {key:'dataInicio',label:'Data de Início',type:'date',required:true},
+      {key:'dataFim',label:'Data Fim Prevista',type:'date'},
+      {key:'cid',label:'CID'},
+      {key:'motivo',label:'Observações',type:'textarea',span2:true},
+      {key:'status',label:'Status',type:'select',options:[{value:'Em andamento',label:'Em andamento'},{value:'Encerrado',label:'Encerrado'}]},
+    ],
+    onBeforeSave:(rec,id)=>{ if(!id) Store.update('colaboradores',rec.colaboradorId,{status:'afastado'}); return true; }
+  },
+  licencas:{
+    key:'licencas', title:'Licenças', subtitle:'Licenças maternidade, paternidade e demais licenças legais', collection:'licencas', modalSize:'modal-lg',
+    columns:[
+      {key:'colaboradorId',label:'Colaborador',render:r=>escapeHtml(colaboradorNome(r.colaboradorId))},
+      {key:'tipo',label:'Tipo'},{key:'dataInicio',label:'Início',render:r=>fmtDate(r.dataInicio)},
+      {key:'dataFim',label:'Fim',render:r=>fmtDate(r.dataFim)},
+      {key:'status',label:'Status',render:r=>`<span class="status-pill ${r.status==='Em andamento'?'pill-warn':'pill-ok'}">${r.status}</span>`},
+    ],
+    fields:[
+      {key:'colaboradorId',label:'Colaborador',type:'select',options:colaboradorOptions,required:true,span2:true},
+      {key:'tipo',label:'Tipo de Licença',type:'select',options:[{value:'Licença Maternidade',label:'Licença Maternidade'},{value:'Licença Paternidade',label:'Licença Paternidade'},{value:'Licença Casamento',label:'Licença Casamento'},{value:'Licença Óbito (Nojo)',label:'Licença Óbito (Nojo)'},{value:'Licença Serviço Militar',label:'Licença Serviço Militar'}]},
+      {key:'dataInicio',label:'Data de Início',type:'date',required:true},
+      {key:'dataFim',label:'Data de Fim',type:'date',required:true},
+      {key:'status',label:'Status',type:'select',options:[{value:'Em andamento',label:'Em andamento'},{value:'Encerrada',label:'Encerrada'}]},
+    ]
+  },
+  beneficios:{
+    key:'beneficios', title:'Benefícios', subtitle:'Catálogo de benefícios oferecidos pela empresa', collection:'beneficios',
+    columns:[{key:'nome',label:'Benefício'},{key:'tipo',label:'Categoria'},{key:'valor',label:'Valor',render:r=>fmtMoney(r.valor)}],
+    fields:[
+      {key:'nome',label:'Nome do Benefício',required:true,span2:true},
+      {key:'tipo',label:'Categoria',type:'select',options:[{value:'Alimentação',label:'Alimentação'},{value:'Transporte',label:'Transporte'},{value:'Saúde',label:'Saúde'},{value:'Seguro',label:'Seguro'},{value:'Educação',label:'Educação'},{value:'Estrutura',label:'Estrutura'},{value:'Bem-estar',label:'Bem-estar'},{value:'Remuneração Variável',label:'Remuneração Variável'}]},
+      {key:'valor',label:'Valor (R$)',type:'number',step:'0.01'},
+    ]
+  },
+  dependentes:{
+    key:'dependentes', title:'Dependentes', subtitle:'Dependentes vinculados para fins de IRRF e benefícios', collection:'dependentes',
+    columns:[
+      {key:'colaboradorId',label:'Colaborador',render:r=>escapeHtml(colaboradorNome(r.colaboradorId))},
+      {key:'nome',label:'Dependente'},{key:'parentesco',label:'Parentesco'},
+      {key:'dataNascimento',label:'Nascimento',render:r=>fmtDate(r.dataNascimento)},
+      {key:'irDependente',label:'Dedução IRRF',render:r=>r.irDependente?`<span class="status-pill pill-ok">Sim</span>`:`<span class="status-pill pill-muted">Não</span>`},
+    ],
+    fields:[
+      {key:'colaboradorId',label:'Colaborador',type:'select',options:colaboradorOptions,required:true,span2:true},
+      {key:'nome',label:'Nome do Dependente',required:true,span2:true},
+      {key:'parentesco',label:'Parentesco',type:'select',options:[{value:'Filho(a)',label:'Filho(a)'},{value:'Cônjuge',label:'Cônjuge'},{value:'Companheiro(a)',label:'Companheiro(a)'},{value:'Pai',label:'Pai'},{value:'Mãe',label:'Mãe'}]},
+      {key:'dataNascimento',label:'Data de Nascimento',type:'date'},
+      {key:'cpf',label:'CPF'},
+      {key:'irDependente',label:'Dedução IRRF',type:'checkbox',checkLabel:'Considerar para dedução de IRRF'},
+    ]
+  },
+  usuarios:{
+    key:'usuarios', title:'Usuários', subtitle:'Contas de acesso ao sistema e perfis de permissão', collection:'usuarios',
+    columns:[
+      {key:'nome',label:'Nome'},{key:'usuario',label:'Usuário'},{key:'perfil',label:'Perfil'},
+      {key:'ativo',label:'Status',render:r=>r.ativo?`<span class="status-pill pill-ok">Ativo</span>`:`<span class="status-pill pill-danger">Inativo</span>`},
+    ],
+    filters:[{key:'perfil',label:'Perfil',options:Object.keys(PERMISSOES_PERFIL).map(p=>({value:p,label:p}))}],
+    fields:[
+      {key:'nome',label:'Nome Completo',required:true,span2:true},
+      {key:'usuario',label:'Usuário (login)',required:true},
+      {key:'senha',label:'Senha',type:'password',required:true},
+      {key:'perfil',label:'Perfil de Acesso',type:'select',options:Object.keys(PERMISSOES_PERFIL).map(p=>({value:p,label:p})),required:true},
+      {key:'email',label:'E-mail'},
+      {key:'ativo',label:'Ativo',type:'checkbox',checkLabel:'Usuário com acesso liberado'},
+    ],
+    defaults:()=>({ativo:true,perfil:'Consulta'})
+  },
+  esocial:{
+    key:'esocial', title:'eSocial', subtitle:'Eventos transmitidos ao eSocial e status de processamento', collection:'esocialEventos', canDelete:false,
+    columns:[
+      {key:'tipo',label:'Evento'},{key:'colaboradorId',label:'Colaborador',render:r=>escapeHtml(colaboradorNome(r.colaboradorId))},
+      {key:'dataEnvio',label:'Data de Envio',render:r=>fmtDate(r.dataEnvio)},{key:'protocolo',label:'Protocolo'},
+      {key:'status',label:'Status',render:r=>{const m={'Aceito':'pill-ok','Processando':'pill-warn','Rejeitado':'pill-danger'}; return `<span class="status-pill ${m[r.status]}">${r.status}</span>`;}},
+    ],
+    filters:[{key:'status',label:'Status',options:[{value:'Aceito',label:'Aceito'},{value:'Processando',label:'Processando'},{value:'Rejeitado',label:'Rejeitado'}]}],
+    fields:[
+      {key:'tipo',label:'Tipo de Evento',required:true,span2:true},
+      {key:'colaboradorId',label:'Colaborador',type:'select',options:colaboradorOptions},
+      {key:'dataEnvio',label:'Data de Envio',type:'date',required:true},
+      {key:'status',label:'Status',type:'select',options:[{value:'Aceito',label:'Aceito'},{value:'Processando',label:'Processando'},{value:'Rejeitado',label:'Rejeitado'}]},
+      {key:'protocolo',label:'Protocolo'},
+    ],
+    defaults:()=>({dataEnvio:isoDate(new Date()), status:'Processando', protocolo:'1.2'+randInt(10,99)+'.'+randInt(100000000,999999999)})
+  },
+  escalas:{
+    key:'escalas', title:'Escalas', subtitle:'Escalas e turnos de trabalho por colaborador', collection:'escalas',
+    columns:[
+      {key:'colaboradorId',label:'Colaborador',render:r=>escapeHtml(colaboradorNome(r.colaboradorId))},
+      {key:'turno',label:'Turno'},{key:'diasSemana',label:'Dias'},{key:'vigenciaInicio',label:'Vigência desde',render:r=>fmtDate(r.vigenciaInicio)},
+    ],
+    fields:[
+      {key:'colaboradorId',label:'Colaborador',type:'select',options:colaboradorOptions,required:true,span2:true},
+      {key:'turno',label:'Turno',type:'select',options:['Manhã (06h-14h)','Tarde (14h-22h)','Noite (22h-06h)','Comercial (08h-18h)','12x36 Diurno','12x36 Noturno'].map(t=>({value:t,label:t}))},
+      {key:'diasSemana',label:'Dias de Trabalho',type:'select',options:['Seg a Sex','Seg a Sáb','Escala 12x36'].map(t=>({value:t,label:t}))},
+      {key:'vigenciaInicio',label:'Vigência a partir de',type:'date',required:true},
+      {key:'observacoes',label:'Observações',type:'textarea',span2:true},
+    ]
+  },
+  eventos:{
+    key:'eventos', title:'Eventos de Folha', subtitle:'Rubricas de proventos e descontos utilizadas no cálculo da folha', collection:'eventosFolha',
+    columns:[{key:'nome',label:'Evento'},{key:'tipo',label:'Tipo',render:r=>`<span class="status-pill ${r.tipo==='Provento'?'pill-ok':'pill-danger'}">${r.tipo}</span>`},
+      {key:'incideINSS',label:'INSS',render:r=>r.incideINSS?'Sim':'Não'},{key:'incideFGTS',label:'FGTS',render:r=>r.incideFGTS?'Sim':'Não'},{key:'incideIRRF',label:'IRRF',render:r=>r.incideIRRF?'Sim':'Não'}],
+    fields:[
+      {key:'nome',label:'Nome do Evento',required:true,span2:true},
+      {key:'tipo',label:'Tipo',type:'select',options:[{value:'Provento',label:'Provento'},{value:'Desconto',label:'Desconto'}]},
+      {key:'incideINSS',label:'Incide INSS',type:'checkbox',checkLabel:'Sim'},
+      {key:'incideFGTS',label:'Incide FGTS',type:'checkbox',checkLabel:'Sim'},
+      {key:'incideIRRF',label:'Incide IRRF',type:'checkbox',checkLabel:'Sim'},
+      {key:'fixo',label:'Evento Fixo',type:'checkbox',checkLabel:'Recorrente todo mês'},
+    ]
+  },
+  departamentos:{
+    key:'departamentos', title:'Departamentos', subtitle:'Estrutura organizacional e centros de custo', collection:'departamentos',
+    columns:[{key:'nome',label:'Departamento'},{key:'centroCusto',label:'Centro de Custo'},{key:'responsavel',label:'Responsável'},
+      {key:'id',label:'Colaboradores',render:r=>Store.get('colaboradores').filter(c=>c.departamentoId===r.id && c.status!=='demitido').length, sortable:false}],
+    fields:[
+      {key:'nome',label:'Nome do Departamento',required:true,span2:true},
+      {key:'centroCusto',label:'Centro de Custo',required:true},
+      {key:'responsavel',label:'Responsável'},
+    ]
+  },
+  cargos:{
+    key:'cargos', title:'Cargos', subtitle:'Cargos, CBO e faixas salariais', collection:'cargos',
+    columns:[{key:'nome',label:'Cargo'},{key:'cbo',label:'CBO'},{key:'salarioBase',label:'Salário Base',render:r=>fmtMoney(r.salarioBase)}],
+    fields:[
+      {key:'nome',label:'Nome do Cargo',required:true,span2:true},
+      {key:'cbo',label:'Código CBO'},
+      {key:'salarioBase',label:'Salário Base',type:'number',step:'0.01',required:true},
+    ]
+  },
+  auditoria:{
+    key:'auditoria', title:'Auditoria', subtitle:'Trilha completa de ações realizadas no sistema', collection:'auditoria', canCreate:false, canEdit:false, canDelete:false, canView:false,
+    columns:[
+      {key:'data',label:'Data',render:r=>fmtDate(r.data)},{key:'hora',label:'Hora'},{key:'usuario',label:'Usuário'},
+      {key:'acao',label:'Ação',render:r=>{const m={'Login':'pill-info','Logout':'pill-muted','Inclusão':'pill-ok','Alteração':'pill-warn','Exclusão':'pill-danger'}; return `<span class="status-pill ${m[r.acao]||'pill-muted'}">${r.acao}</span>`;}},
+      {key:'tela',label:'Tela / Módulo'},{key:'navegador',label:'Navegador'},
+    ],
+    filters:[{key:'acao',label:'Ação',options:['Login','Logout','Inclusão','Alteração','Exclusão','Fechamento de Folha','Geração de Holerite','Exportação CSV','Backup','Restauração'].map(a=>({value:a,label:a}))}],
+    fields:[]
+  },
+};
+
+/* ==========================================================================
+   11. NAV — ESTRUTURA DO MENU LATERAL
+   ========================================================================== */
+const NAV = [
+  {group:'Principal', items:[ {key:'dashboard', label:'Dashboard', icon:'dashboard'} ]},
+  {group:'Gestão de Pessoas', items:[
+    {key:'colaboradores', label:'Colaboradores', icon:'colaboradores'},
+    {key:'admissao', label:'Admissão', icon:'admissao'},
+    {key:'demissao', label:'Demissão', icon:'demissao'},
+    {key:'departamentos', label:'Departamentos', icon:'colaboradores'},
+    {key:'cargos', label:'Cargos', icon:'colaboradores'},
+  ]},
+  {group:'Folha & Ponto', items:[
+    {key:'folha', label:'Folha de Pagamento', icon:'folha'},
+    {key:'holerites', label:'Holerites', icon:'holerites'},
+    {key:'ponto', label:'Ponto Eletrônico', icon:'ponto'},
+    {key:'bancoHoras', label:'Banco de Horas', icon:'bancoHoras'},
+    {key:'escalas', label:'Escalas', icon:'escalas'},
+  ]},
+  {group:'Ausências', items:[
+    {key:'ferias', label:'Férias', icon:'ferias'},
+    {key:'afastamentos', label:'Afastamentos', icon:'afastamentos'},
+    {key:'licencas', label:'Licenças', icon:'licencas'},
+  ]},
+  {group:'Benefícios', items:[
+    {key:'beneficios', label:'Benefícios', icon:'beneficios'},
+    {key:'dependentes', label:'Dependentes', icon:'dependentes'},
+  ]},
+  {group:'Encargos & Governo', items:[
+    {key:'encargos', label:'Encargos Trabalhistas', icon:'encargos'},
+    {key:'fgts', label:'FGTS', icon:'encargos'},
+    {key:'inss', label:'INSS', icon:'encargos'},
+    {key:'irrf', label:'IRRF', icon:'encargos'},
+    {key:'esocial', label:'eSocial', icon:'esocial'},
+    {key:'eventos', label:'Eventos', icon:'eventos'},
+  ]},
+  {group:'Gestão', items:[
+    {key:'relatorios', label:'Relatórios', icon:'relatorios'},
+    {key:'auditoria', label:'Auditoria', icon:'auditoria'},
+    {key:'usuarios', label:'Usuários', icon:'usuarios'},
+  ]},
+  {group:'Sistema', items:[
+    {key:'configuracoes', label:'Configurações', icon:'configuracoes'},
+    {key:'backup', label:'Backup', icon:'backup'},
+    {key:'restaurar', label:'Restaurar Backup', icon:'restaurar'},
+    {key:'sobre', label:'Sobre', icon:'sobre'},
+  ]},
+];
+const NAV_PERM_OVERRIDE={fgts:'encargos',inss:'encargos',irrf:'encargos',restaurar:'backup'};
+
+/* ==========================================================================
+   12. ROUTER
+   ========================================================================== */
+const Router = {
+  current:'dashboard',
+  go(key){
+    const permKey=NAV_PERM_OVERRIDE[key]||key;
+    if(!AUTH.can(permKey)){ Toast.show('error','Acesso negado','Seu perfil não possui permissão para acessar esta tela.'); return; }
+    Router.current=key;
+    Router.render();
+    document.getElementById('sidebar').classList.remove('mobile-open');
+    document.getElementById('sidebarScrim').classList.remove('show');
+    document.getElementById('content').scrollTop=0;
+  },
+  render(){
+    const key=Router.current;
+    const navItem=NAV.flatMap(g=>g.items).find(i=>i.key===key);
+    document.getElementById('breadcrumb').innerHTML=`<b>${escapeHtml(navItem?navItem.label:'Dashboard')}</b>`;
+    renderNavList();
+    const content=document.getElementById('content');
+    let html='<div class="page">';
+    if(key==='dashboard') html+=Dash.render();
+    else if(MODULES[key]) html+=renderCrudPage(MODULES[key]);
+    else if(key==='folha') html+=Folha.render();
+    else if(key==='holerites') html+=Holerites.render();
+    else if(key==='ponto') html+=Ponto.render();
+    else if(key==='bancoHoras') html+=BancoHoras.render();
+    else if(key==='encargos'||key==='fgts'||key==='inss'||key==='irrf') html+=Encargos.render(key);
+    else if(key==='relatorios') html+=Relatorios.render();
+    else if(key==='configuracoes') html+=Config.render();
+    else if(key==='backup'||key==='restaurar') html+=Backup.render();
+    else if(key==='sobre') html+=Sobre.render();
+    else html+='<div class="empty-state">Módulo não encontrado.</div>';
+    html+=footerLinksHtml();
+    html+='</div>';
+    content.innerHTML=html;
+    if(window.afterRenderHook){ window.afterRenderHook(); window.afterRenderHook=null; }
+  }
+};
+function footerLinksHtml(){
+  const cfg=(Store.get('configuracoes')[0])||{};
+  return `<div class="footer-links no-print">
+    <span>SysSec DP © ${new Date().getFullYear()} — Departamento Pessoal</span>
+    <a href="https://wa.me/${cfg.whatsapp||'5519996000000'}" target="_blank" rel="noopener">${ICONS.whatsapp} WhatsApp</a>
+    <a href="${cfg.linkedin||'https://www.linkedin.com/in/marcellsouza'}" target="_blank" rel="noopener">${ICONS.linkedin} LinkedIn</a>
+  </div>`;
+}
+function renderNavList(){
+  const filter=(document.getElementById('navFilter').value||'').toLowerCase();
+  const list=document.getElementById('navList');
+  let html='';
+  NAV.forEach(g=>{
+    const visibleItems=g.items.filter(i=>{
+      const permKey=NAV_PERM_OVERRIDE[i.key]||i.key;
+      if(!AUTH.can(permKey)) return false;
+      if(filter && !i.label.toLowerCase().includes(filter)) return false;
+      return true;
+    });
+    if(!visibleItems.length) return;
+    html+=`<div class="nav-group-label">${escapeHtml(g.group)}</div>`;
+    visibleItems.forEach(i=>{
+      html+=`<button class="nav-item ${Router.current===i.key?'active':''}" onclick="Router.go('${i.key}')">${ICONS[i.icon]||ICONS.info}<span class="label">${escapeHtml(i.label)}</span></button>`;
+    });
+  });
+  list.innerHTML=html||'<div class="empty-state" style="padding:20px 10px;">Nenhum item encontrado.</div>';
+}
+
+/* ==========================================================================
+   13. SVG CHART HELPERS
+   ========================================================================== */
+function svgBarChart(data,opts){
+  opts=opts||{}; const w=opts.w||480, h=opts.h||220, pad=36;
+  const max=Math.max(1,...data.map(d=>d.value));
+  const bw=(w-pad*2)/data.length*0.62;
+  const gap=(w-pad*2)/data.length;
+  let bars='', labels='';
+  data.forEach((d,i)=>{
+    const bh=Math.max(2,(d.value/max)*(h-pad*2));
+    const x=pad+i*gap+(gap-bw)/2;
+    const y=h-pad-bh;
+    bars+=`<rect x="${x}" y="${y}" width="${bw}" height="${bh}" rx="4" fill="${d.color||'var(--accent)'}"><title>${escapeHtml(d.label)}: ${d.value}</title></rect>`;
+    bars+=`<text x="${x+bw/2}" y="${y-6}" text-anchor="middle" font-size="10.5" fill="var(--ink-soft)">${d.valueLabel!==undefined?d.valueLabel:d.value}</text>`;
+    labels+=`<text x="${x+bw/2}" y="${h-pad+16}" text-anchor="middle" font-size="10" fill="var(--ink-faint)">${escapeHtml(d.label.length>10?d.label.slice(0,9)+'…':d.label)}</text>`;
+  });
+  return `<svg viewBox="0 0 ${w} ${h}" width="100%" height="${h}" style="overflow:visible;">
+    <line x1="${pad}" y1="${h-pad}" x2="${w-pad/2}" y2="${h-pad}" stroke="var(--line)" stroke-width="1"/>
+    ${bars}${labels}
+  </svg>`;
+}
+function svgDonutChart(data,opts){
+  opts=opts||{}; const size=opts.size||180, r=size/2-14, cx=size/2, cy=size/2, sw=opts.strokeWidth||22;
+  const total=data.reduce((s,d)=>s+d.value,0)||1;
+  let offset=0, arcs='';
+  const circ=2*Math.PI*r;
+  data.forEach(d=>{
+    const frac=d.value/total;
+    const len=frac*circ;
+    arcs+=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${d.color}" stroke-width="${sw}"
+      stroke-dasharray="${len} ${circ-len}" stroke-dashoffset="${-offset}" transform="rotate(-90 ${cx} ${cy})"><title>${escapeHtml(d.label)}: ${d.value}</title></circle>`;
+    offset+=len;
+  });
+  return `<svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}">${arcs}
+    <text x="${cx}" y="${cy-2}" text-anchor="middle" font-size="20" font-weight="700" fill="var(--ink)">${total}</text>
+    <text x="${cx}" y="${cy+16}" text-anchor="middle" font-size="10" fill="var(--ink-faint)">total</text>
+  </svg>`;
+}
+function svgLineChart(series,opts){
+  opts=opts||{}; const w=opts.w||520, h=opts.h||200, pad=30;
+  const allVals=series.flatMap(s=>s.points.map(p=>p.y));
+  const max=Math.max(1,...allVals), min=Math.min(0,...allVals);
+  const n=series[0].points.length;
+  const xStep=(w-pad*2)/Math.max(1,n-1);
+  let paths='', dots='', labels='';
+  series.forEach(s=>{
+    let d='';
+    s.points.forEach((p,i)=>{
+      const x=pad+i*xStep;
+      const y=h-pad-((p.y-min)/(max-min||1))*(h-pad*2);
+      d+=(i===0?'M':'L')+x.toFixed(1)+' '+y.toFixed(1)+' ';
+      dots+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.2" fill="${s.color}"><title>${escapeHtml(p.x)}: ${p.y}</title></circle>`;
+      if(series.indexOf(s)===0) labels+=`<text x="${x.toFixed(1)}" y="${h-pad+16}" text-anchor="middle" font-size="10" fill="var(--ink-faint)">${escapeHtml(p.x)}</text>`;
+    });
+    paths+=`<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;
+  });
+  return `<svg viewBox="0 0 ${w} ${h}" width="100%" height="${h}" style="overflow:visible;">
+    <line x1="${pad}" y1="${h-pad}" x2="${w-pad/2}" y2="${h-pad}" stroke="var(--line)" stroke-width="1"/>
+    ${paths}${dots}${labels}
+  </svg>`;
+}
+
+/* ==========================================================================
+   14. DASHBOARD
+   ========================================================================== */
+const Dash = {
+  render(){
+    const cols=Store.get('colaboradores');
+    const ativos=cols.filter(c=>c.status==='ativo').length;
+    const afastados=cols.filter(c=>c.status==='afastado').length;
+    const emFerias=cols.filter(c=>c.status==='ferias').length;
+    const demitidos=cols.filter(c=>c.status==='demitido').length;
+    const compAtual=currentCompetencia(0);
+    const admitidosMes=Store.get('admissoes').filter(a=>{ const d=new Date(a.data); return d.getMonth()===new Date().getMonth() && d.getFullYear()===new Date().getFullYear();}).length;
+    const demitidosMes=Store.get('demissoes').filter(a=>{ const d=new Date(a.data); return d.getMonth()===new Date().getMonth() && d.getFullYear()===new Date().getFullYear();}).length;
+    const folhaMes=Store.get('folhaPagamento').filter(f=>f.competencia===compAtual);
+    const totalFolha=folhaMes.reduce((s,f)=>s+f.salarioLiquido,0);
+    const totalHE=folhaMes.reduce((s,f)=>s+f.horasExtras50+f.horasExtras100,0);
+    const bancoHoras=Store.get('bancoHoras'); const saldoBH=bancoHoras.reduce((s,b)=>s+b.saldoAtual,0);
+    const encargosMes=Store.get('encargos').filter(e=>e.competencia===compAtual);
+    const totFgts=encargosMes.reduce((s,e)=>s+e.fgts,0), totInss=encargosMes.reduce((s,e)=>s+e.inss,0), totIrrf=encargosMes.reduce((s,e)=>s+e.irrf,0);
+
+    const hoje=new Date();
+    const aniversariantes=cols.filter(c=>{ const n=new Date(c.dataNascimento); return n.getMonth()===hoje.getMonth(); })
+      .sort((a,b)=>new Date(a.dataNascimento).getDate()-new Date(b.dataNascimento).getDate()).slice(0,6);
+    const proxFerias=Store.get('ferias').filter(f=>f.status==='Programadas').sort((a,b)=>new Date(a.dataInicioGozo)-new Date(b.dataInicioGozo)).slice(0,6);
+    const auditRecentes=Store.get('auditoria').slice(-8).reverse();
+
+    const deps=Store.get('departamentos');
+    const ranking=deps.map(d=>({label:d.nome, value:cols.filter(c=>c.departamentoId===d.id && c.status!=='demitido').length}))
+      .sort((a,b)=>b.value-a.value).slice(0,7);
+
+    const trend=[]; for(let m=5;m>=0;m--){ const comp=currentCompetencia(-m); const f=Store.get('folhaPagamento').filter(x=>x.competencia===comp);
+      trend.push({x:comp.split('/')[0], y:Math.round(f.reduce((s,x)=>s+x.salarioLiquido,0))}); }
+
+    return `
+    <div class="page-header"><div><h2>Dashboard Executivo</h2><p>Visão geral do Departamento Pessoal — competência ${compAtual}</p></div>
+      <div class="page-actions"><span class="status-pill pill-info">Tema ${document.documentElement.getAttribute('data-theme')==='dark'?'Escuro':'Claro'}</span></div></div>
+    <div class="kpi-grid">
+      ${kpi('Total de Colaboradores', cols.length, 'kpi-blue','colaboradores')}
+      ${kpi('Ativos', ativos, 'kpi-green','colaboradores')}
+      ${kpi('Afastados', afastados, 'kpi-gold','afastamentos')}
+      ${kpi('Em Férias', emFerias, 'kpi-brand','ferias')}
+      ${kpi('Admitidos no Mês', admitidosMes, 'kpi-green','admissao')}
+      ${kpi('Demitidos no Mês', demitidosMes, 'kpi-red','demissao')}
+    </div>
+    <div class="kpi-grid">
+      ${kpi('Folha do Mês', fmtMoney(totalFolha), 'kpi-blue','folha')}
+      ${kpi('Horas Extras (h)', totalHE.toFixed(1), 'kpi-gold','ponto')}
+      ${kpi('Saldo Banco de Horas', saldoBH.toFixed(1)+'h', 'kpi-brand','bancoHoras')}
+      ${kpi('FGTS do Mês', fmtMoney(totFgts), 'kpi-green','fgts')}
+      ${kpi('INSS do Mês', fmtMoney(totInss), 'kpi-red','inss')}
+      ${kpi('IRRF do Mês', fmtMoney(totIrrf), 'kpi-gold','irrf')}
+    </div>
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-head"><h3>Evolução da Folha Líquida (6 meses)</h3></div>
+        ${svgLineChart([{color:'var(--accent)',points:trend}])}
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Distribuição por Status</h3></div>
+        <div style="display:flex; align-items:center; gap:20px; flex-wrap:wrap;">
+          ${svgDonutChart([{label:'Ativos',value:ativos,color:'#2a9d8f'},{label:'Afastados',value:afastados,color:'#c98a2c'},{label:'Em Férias',value:emFerias,color:'#3067c4'},{label:'Demitidos',value:demitidos,color:'#c1352b'}])}
+          <div class="chart-legend" style="flex-direction:column; gap:8px;">
+            <span><i style="background:#2a9d8f"></i>Ativos: ${ativos}</span>
+            <span><i style="background:#c98a2c"></i>Afastados: ${afastados}</span>
+            <span><i style="background:#3067c4"></i>Em Férias: ${emFerias}</span>
+            <span><i style="background:#c1352b"></i>Demitidos: ${demitidos}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-head"><h3>Ranking de Colaboradores por Departamento</h3></div>
+        ${svgBarChart(ranking,{h:230})}
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Avisos</h3></div>
+        ${afastados>0?`<div class="list-row"><span class="dot" style="background:var(--warn)"></span><div class="txt"><div class="m">${afastados} colaborador(es) afastado(s)</div><div class="s">Verifique atestados e prazos de retorno</div></div></div>`:''}
+        ${Store.get('esocialEventos').filter(e=>e.status==='Rejeitado').length>0?`<div class="list-row"><span class="dot" style="background:var(--danger)"></span><div class="txt"><div class="m">${Store.get('esocialEventos').filter(e=>e.status==='Rejeitado').length} evento(s) eSocial rejeitado(s)</div><div class="s">Necessário retificação e reenvio</div></div></div>`:''}
+        ${folhaMes.some(f=>f.status==='Aberta')?`<div class="list-row"><span class="dot" style="background:var(--info)"></span><div class="txt"><div class="m">Folha de ${compAtual} ainda aberta</div><div class="s">${folhaMes.filter(f=>f.status==='Aberta').length} colaborador(es) pendente(s) de fechamento</div></div></div>`:''}
+        <div class="list-row"><span class="dot" style="background:var(--ok)"></span><div class="txt"><div class="m">Backup automático disponível</div><div class="s">Recomendado realizar backup semanal dos dados</div></div></div>
+      </div>
+    </div>
+    <div class="grid-3">
+      <div class="panel">
+        <div class="panel-head"><h3>Próximas Férias</h3></div>
+        ${proxFerias.length?proxFerias.map(f=>`<div class="list-row"><div class="txt"><div class="m">${escapeHtml(colaboradorNome(f.colaboradorId))}</div><div class="s">${fmtDate(f.dataInicioGozo)} · ${f.dias} dias</div></div></div>`).join(''):'<div class="empty-state" style="padding:20px;">Nenhuma férias programada.</div>'}
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Aniversariantes do Mês</h3></div>
+        ${aniversariantes.length?aniversariantes.map(c=>`<div class="list-row"><div class="txt"><div class="m">${escapeHtml(c.nome)}</div><div class="s">${fmtDate(c.dataNascimento).slice(0,5)}</div></div></div>`).join(''):'<div class="empty-state" style="padding:20px;">Nenhum aniversariante.</div>'}
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Últimas Movimentações</h3></div>
+        ${auditRecentes.length?auditRecentes.map(a=>`<div class="list-row"><div class="txt"><div class="m">${escapeHtml(a.acao)} — ${escapeHtml(a.tela)}</div><div class="s">${fmtDate(a.data)} ${a.hora} · ${escapeHtml(a.usuario)}</div></div></div>`).join(''):'<div class="empty-state" style="padding:20px;">Sem movimentações.</div>'}
+      </div>
+    </div>`;
+  }
+};
+function kpi(label,value,cls,navKey){
+  return `<div class="kpi-card ${cls}" ${navKey?`onclick="Router.go('${navKey}')" style="cursor:pointer;"`:''}>
+    <div class="top"><div class="ic">${ICONS[navKey]||ICONS.dashboard}</div></div>
+    <div class="val">${value}</div><div class="lbl">${escapeHtml(label)}</div>
+  </div>`;
+}
+
+/* ==========================================================================
+   15. FOLHA DE PAGAMENTO
+   ========================================================================== */
+const Folha = {
+  selectedCompetencia:null,
+  competencias(){
+    const set=new Set(Store.get('folhaPagamento').map(f=>f.competencia));
+    return Array.from(set).sort((a,b)=>competenciaToDate(b)-competenciaToDate(a));
+  },
+  recalcRow(f){
+    const c=colaboradorObj(f.colaboradorId);
+    const base=f.salarioBase;
+    const proventoBruto=base+f.horasExtras50+f.horasExtras100+f.adicionalNoturno+f.dsr+f.comissoes+f.bonificacoes;
+    const inss=CALC_INSS(proventoBruto);
+    const numDep=Store.get('dependentes').filter(d=>d.colaboradorId===f.colaboradorId).length;
+    const irrf=CALC_IRRF(proventoBruto-inss,numDep);
+    const fgts=CALC_FGTS(proventoBruto);
+    const totalDescontos=Math.round((inss+irrf+f.vt+f.va+f.planoSaude+f.faltasDesc)*100)/100;
+    const liquido=Math.round((proventoBruto-totalDescontos)*100)/100;
+    return Object.assign({},f,{proventoBruto:Math.round(proventoBruto*100)/100,inss,irrf,fgts,totalDescontos,salarioLiquido:liquido});
+  },
+  render(){
+    const competencias=Folha.competencias();
+    if(!Folha.selectedCompetencia || !competencias.includes(Folha.selectedCompetencia)) Folha.selectedCompetencia=competencias[0]||currentCompetencia(0);
+    const comp=Folha.selectedCompetencia;
+    let regs=Store.get('folhaPagamento').filter(f=>f.competencia===comp);
+    const totalBruto=regs.reduce((s,r)=>s+r.proventoBruto,0), totalLiq=regs.reduce((s,r)=>s+r.salarioLiquido,0), totalDesc=regs.reduce((s,r)=>s+r.totalDescontos,0);
+    const fechada = regs.length>0 && regs.every(r=>r.status==='Fechada');
+    const rows=regs.map(r=>`<tr>
+      <td>${escapeHtml(colaboradorNome(r.colaboradorId))}</td>
+      <td>${fmtMoney(r.salarioBase)}</td>
+      <td>${fmtMoney(r.horasExtras50+r.horasExtras100)}</td>
+      <td>${fmtMoney(r.proventoBruto)}</td>
+      <td>${fmtMoney(r.totalDescontos)}</td>
+      <td><b>${fmtMoney(r.salarioLiquido)}</b></td>
+      <td><span class="status-pill ${r.status==='Fechada'?'pill-ok':'pill-warn'}">${r.status}</span></td>
+      <td><div class="cell-actions" style="justify-content:flex-end;">
+        <button class="btn-icon" title="Ver holerite" onclick="Holerites.openPrint(${r.id})">${ICONS.holerites}</button>
+        <button class="btn-icon" title="Recalcular" onclick="Folha.recalcOne(${r.id})">${ICONS.restaurar}</button>
+      </div></td></tr>`).join('');
+    return `
+    <div class="page-header"><div><h2>Folha de Pagamento</h2><p>Processamento mensal, cálculo automático e fechamento da folha</p></div>
+      <div class="page-actions">
+        <select onchange="Folha.selectedCompetencia=this.value; Router.render();">${competencias.map(c=>`<option value="${c}" ${c===comp?'selected':''}>${escapeHtml(c)}</option>`).join('')}</select>
+        <button class="btn btn-ghost btn-sm" onclick="Folha.novaCompetencia()">${ICONS.plus} Nova Competência</button>
+        <button class="btn btn-ghost btn-sm" onclick="Folha.recalcAll()">${ICONS.restaurar} Recalcular Tudo</button>
+        ${fechada?`<button class="btn btn-ghost btn-sm" onclick="Folha.reabrir()">Reabrir Folha</button>`:`<button class="btn btn-accent btn-sm" onclick="Folha.fechar()">${ICONS.check} Fechar Folha</button>`}
+      </div></div>
+    <div class="kpi-grid">
+      ${kpi('Colaboradores na Folha', regs.length,'kpi-blue')}
+      ${kpi('Total Proventos', fmtMoney(totalBruto),'kpi-green')}
+      ${kpi('Total Descontos', fmtMoney(totalDesc),'kpi-gold')}
+      ${kpi('Total Líquido', fmtMoney(totalLiq),'kpi-brand')}
+    </div>
+    <div class="table-wrap"><div class="table-scroll">
+      <table class="data-table"><thead><tr><th>Colaborador</th><th>Salário Base</th><th>Horas Extras</th><th>Bruto</th><th>Descontos</th><th>Líquido</th><th>Status</th><th></th></tr></thead>
+      <tbody>${rows||'<tr><td colspan="8" style="text-align:center;padding:30px;color:var(--ink-faint);">Nenhum registro para esta competência. Crie uma nova competência.</td></tr>'}</tbody></table>
+    </div></div>`;
+  },
+  novaCompetencia(){
+    const comps=Folha.competencias();
+    const last=comps[0]?competenciaToDate(comps[0]):new Date();
+    const next=new Date(last); next.setMonth(next.getMonth()+1);
+    const comp=pad2(next.getMonth()+1)+'/'+next.getFullYear();
+    if(comps.includes(comp)){ Toast.show('warn','Já existe','Esta competência já foi gerada.'); return; }
+    const cols=Store.get('colaboradores').filter(c=>c.status!=='demitido');
+    let list=Store.get('folhaPagamento');
+    cols.forEach(c=>{
+      const base=c.salario;
+      const reg={id:Store.nextId('folhaPagamento'), competencia:comp, colaboradorId:c.id, salarioBase:base,
+        horasExtras50:0,horasExtras100:0,adicionalNoturno:0,dsr:0,comissoes:0,bonificacoes:0,
+        vt:Math.round(base*0.06*100)/100, va:0, planoSaude:0, faltasDesc:0, proventoBruto:base,
+        inss:CALC_INSS(base), irrf:0, fgts:CALC_FGTS(base), totalDescontos:0, salarioLiquido:base, status:'Aberta'};
+      list.push(Folha.recalcRow(reg));
+    });
+    Store.set('folhaPagamento',list);
+    Folha.selectedCompetencia=comp;
+    Toast.show('success','Competência gerada', comp+' criada para '+cols.length+' colaborador(es).');
+    Audit.log('Inclusão','Folha de Pagamento — '+comp);
+    Router.render();
+  },
+  recalcOne(id){
+    const f=Store.find('folhaPagamento',id);
+    Store.update('folhaPagamento',id,Folha.recalcRow(f));
+    Toast.show('success','Recalculado','Cálculo atualizado com sucesso.');
+    Router.render();
+  },
+  recalcAll(){
+    let list=Store.get('folhaPagamento').map(f=> f.competencia===Folha.selectedCompetencia? Folha.recalcRow(f): f);
+    Store.set('folhaPagamento',list);
+    Toast.show('success','Recalculado','Todos os registros da competência foram recalculados.');
+    Audit.log('Alteração','Recálculo de Folha — '+Folha.selectedCompetencia);
+    Router.render();
+  },
+  fechar(){
+    Modal.confirm('Fechar Folha','Fechar a folha de <b>'+escapeHtml(Folha.selectedCompetencia)+'</b>? Após o fechamento os holerites poderão ser emitidos oficialmente.', ()=>{
+      let list=Store.get('folhaPagamento').map(f=> f.competencia===Folha.selectedCompetencia? Object.assign({},f,{status:'Fechada'}):f);
+      Store.set('folhaPagamento',list);
+      Toast.show('success','Folha fechada','Competência '+Folha.selectedCompetencia+' fechada com sucesso.');
+      Audit.log('Fechamento da Folha','Folha — '+Folha.selectedCompetencia);
+      Router.render();
+    },'Fechar Folha');
+  },
+  reabrir(){
+    Modal.confirm('Reabrir Folha','Reabrir a folha de <b>'+escapeHtml(Folha.selectedCompetencia)+'</b> para novos ajustes?', ()=>{
+      let list=Store.get('folhaPagamento').map(f=> f.competencia===Folha.selectedCompetencia? Object.assign({},f,{status:'Aberta'}):f);
+      Store.set('folhaPagamento',list);
+      Toast.show('success','Folha reaberta','Competência reaberta para ajustes.');
+      Audit.log('Alteração','Reabertura de Folha — '+Folha.selectedCompetencia);
+      Router.render();
+    },'Reabrir');
+  }
+};
+
+/* ==========================================================================
+   16. HOLERITES
+   ========================================================================== */
+const Holerites = {
+  render(){
+    const list=Store.get('holerites').slice().sort((a,b)=>competenciaToDate(b.competencia)-competenciaToDate(a.competencia));
+    const st=tstate('holerites');
+    let data=list;
+    if(st.search){ const q=st.search.toLowerCase(); data=data.filter(h=>colaboradorNome(h.colaboradorId).toLowerCase().includes(q) || h.competencia.includes(q)); }
+    const total=data.length; const pages=Math.max(1,Math.ceil(total/10)); st.page=Math.min(st.page||1,pages);
+    const pageData=data.slice(((st.page||1)-1)*10,(st.page||1)*10);
+    const rows=pageData.map(h=>{
+      const f=Store.find('folhaPagamento',h.folhaId)||{};
+      return `<tr><td>${escapeHtml(colaboradorNome(h.colaboradorId))}</td><td>${escapeHtml(h.competencia)}</td>
+      <td>${fmtMoney(f.proventoBruto)}</td><td>${fmtMoney(f.totalDescontos)}</td><td><b>${fmtMoney(f.salarioLiquido)}</b></td>
+      <td><span class="status-pill ${f.status==='Fechada'?'pill-ok':'pill-warn'}">${f.status||'—'}</span></td>
+      <td><div class="cell-actions" style="justify-content:flex-end;">
+        <button class="btn-icon" title="Visualizar/Imprimir" onclick="Holerites.openPrint(${h.folhaId})">${ICONS.view}</button>
+        <button class="btn-icon" title="Exportar JSON" onclick="Holerites.exportJson(${h.id})">${ICONS.backup}</button>
+      </div></td></tr>`;
+    }).join('');
+    return `<div class="page-header"><div><h2>Holerites</h2><p>Emissão, impressão e exportação de holerites por competência</p></div></div>
+    <div class="table-wrap">
+      <div class="table-toolbar"><div class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        <input type="text" placeholder="Pesquisar colaborador ou competência..." value="${escapeHtml(st.search||'')}" oninput="TableState['holerites'].search=this.value; TableState['holerites'].page=1; Router.render();">
+      </div></div>
+      <div class="table-scroll"><table class="data-table"><thead><tr><th>Colaborador</th><th>Competência</th><th>Bruto</th><th>Descontos</th><th>Líquido</th><th>Status</th><th></th></tr></thead>
+      <tbody>${rows||'<tr><td colspan="7" style="text-align:center;padding:30px;color:var(--ink-faint);">Nenhum holerite gerado.</td></tr>'}</tbody></table></div>
+      <div class="table-footer"><div class="info">${total} holerite(s)</div><div class="pagination">
+        <button class="pg-btn" ${(st.page||1)===1?'disabled':''} onclick="TableState['holerites'].page=${(st.page||1)-1};Router.render();">‹</button>
+        <span style="padding:6px 10px;font-size:12px;color:var(--ink-soft);">Página ${st.page||1} de ${pages}</span>
+        <button class="pg-btn" ${(st.page||1)===pages?'disabled':''} onclick="TableState['holerites'].page=${(st.page||1)+1};Router.render();">›</button>
+      </div></div>
+    </div>`;
+  },
+  openPrint(folhaId){
+    const f=Store.find('folhaPagamento',folhaId);
+    if(!f){ Toast.show('error','Não encontrado','Registro de folha não localizado.'); return; }
+    const c=colaboradorObj(f.colaboradorId);
+    const cfg=(Store.get('configuracoes')[0])||{};
+    const cargo=cargoNome(c.cargoId), dep=departamentoNome(c.departamentoId);
+    const qrData=`SYSSECDP|${c.matricula}|${f.competencia}|${f.salarioLiquido}`;
+    const body=`
+    <div class="holerite-sheet" id="holeritePrintArea">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #333;padding-bottom:10px;margin-bottom:12px;">
+        <div><b style="font-size:16px;">${escapeHtml(cfg.empresa||'SysSec Tecnologia Ltda')}</b><br><span>CNPJ: ${escapeHtml(cfg.cnpj||'')}</span><br><span>${escapeHtml(cfg.enderecoEmpresa||'')}</span></div>
+        <div style="text-align:right;"><b>Recibo de Pagamento de Salário</b><br>Competência: ${escapeHtml(f.competencia)}</div>
+      </div>
+      <table style="margin-bottom:10px;"><tr><td><b>Colaborador:</b> ${escapeHtml(c.nome)}</td><td><b>Matrícula:</b> ${escapeHtml(c.matricula)}</td></tr>
+      <tr><td><b>Cargo:</b> ${escapeHtml(cargo)}</td><td><b>Departamento:</b> ${escapeHtml(dep)}</td></tr>
+      <tr><td><b>CPF:</b> ${escapeHtml(c.cpf)}</td><td><b>Admissão:</b> ${fmtDate(c.dataAdmissao)}</td></tr></table>
+      <table><thead><tr><th>Proventos</th><th style="text-align:right;">Valor</th><th>Descontos</th><th style="text-align:right;">Valor</th></tr></thead>
+      <tbody>
+        <tr><td>Salário Base</td><td style="text-align:right;">${fmtMoney(f.salarioBase)}</td><td>INSS</td><td style="text-align:right;">${fmtMoney(f.inss)}</td></tr>
+        <tr><td>Horas Extras 50%</td><td style="text-align:right;">${fmtMoney(f.horasExtras50)}</td><td>IRRF</td><td style="text-align:right;">${fmtMoney(f.irrf)}</td></tr>
+        <tr><td>Horas Extras 100%</td><td style="text-align:right;">${fmtMoney(f.horasExtras100)}</td><td>Vale Transporte</td><td style="text-align:right;">${fmtMoney(f.vt)}</td></tr>
+        <tr><td>Adicional Noturno</td><td style="text-align:right;">${fmtMoney(f.adicionalNoturno)}</td><td>Vale Alimentação</td><td style="text-align:right;">${fmtMoney(f.va)}</td></tr>
+        <tr><td>DSR sobre Variáveis</td><td style="text-align:right;">${fmtMoney(f.dsr)}</td><td>Plano de Saúde</td><td style="text-align:right;">${fmtMoney(f.planoSaude)}</td></tr>
+        <tr><td>Comissões</td><td style="text-align:right;">${fmtMoney(f.comissoes)}</td><td>Faltas/Atrasos</td><td style="text-align:right;">${fmtMoney(f.faltasDesc)}</td></tr>
+        <tr><td>Bonificações</td><td style="text-align:right;">${fmtMoney(f.bonificacoes)}</td><td></td><td></td></tr>
+        <tr style="font-weight:700;"><td>Total Bruto</td><td style="text-align:right;">${fmtMoney(f.proventoBruto)}</td><td>Total Descontos</td><td style="text-align:right;">${fmtMoney(f.totalDescontos)}</td></tr>
+      </tbody></table>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px;padding-top:10px;border-top:2px solid #333;">
+        <div><b style="font-size:15px;">Salário Líquido: ${fmtMoney(f.salarioLiquido)}</b><br><span style="font-size:10.5px;color:#666;">FGTS do mês (informativo): ${fmtMoney(f.fgts)}</span></div>
+        <div style="text-align:center;"><div style="width:64px;height:64px;background:repeating-linear-gradient(45deg,#111,#111 3px,#fff 3px,#fff 6px); margin:0 auto;"></div><span style="font-size:9px;color:#666;">QR: ${escapeHtml(qrData)}</span></div>
+      </div>
+    </div>`;
+    Modal.open('Holerite — '+c.nome+' ('+f.competencia+')', body, `
+      <button class="btn btn-ghost" onclick="Modal.close()">Fechar</button>
+      <button class="btn btn-ghost" onclick="Holerites.exportPdfLike(${folhaId})">${ICONS.backup} Exportar</button>
+      <button class="btn btn-primary" onclick="Holerites.printOne()">${ICONS.print} Imprimir</button>`, 'modal-lg');
+  },
+  printOne(){ window.print(); },
+  exportJson(holeriteId){
+    const h=Store.find('holerites',holeriteId); const f=Store.find('folhaPagamento',h.folhaId); const c=colaboradorObj(h.colaboradorId);
+    const payload={colaborador:c.nome, matricula:c.matricula, competencia:h.competencia, folha:f};
+    const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`holerite-${c.matricula}-${h.competencia.replace('/','-')}.json`; a.click();
+    Toast.show('success','Exportado','Holerite exportado em JSON.');
+    Audit.log('Geração de Holerite','Holerites — export JSON');
+  },
+  exportPdfLike(folhaId){
+    const f=Store.find('folhaPagamento',folhaId); const c=colaboradorObj(f.colaboradorId);
+    const content=document.getElementById('holeritePrintArea').outerHTML;
+    const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Holerite ${c.nome}</title>
+      <style>body{font-family:Arial,sans-serif;padding:20px;} table{width:100%;border-collapse:collapse;font-size:12px;} td,th{border:1px solid #ccc;padding:6px 8px;}</style>
+      </head><body>${content}</body></html>`;
+    const blob=new Blob([html],{type:'text/html'});
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`holerite-${c.matricula}-${f.competencia.replace('/','-')}.html`; a.click();
+    Toast.show('success','Exportado','Holerite exportado (abra o arquivo e use Imprimir > Salvar como PDF).');
+    Audit.log('Geração de Holerite','Holerites — export PDF/HTML');
+  }
+};
+
+/* ==========================================================================
+   17. PONTO ELETRÔNICO
+   ========================================================================== */
+const Ponto = {
+  selectedColaborador:null,
+  render(){
+    const cols=Store.get('colaboradores').filter(c=>c.status!=='demitido');
+    if(!Ponto.selectedColaborador) Ponto.selectedColaborador=cols[0]?cols[0].id:null;
+    const regs=Store.get('pontoEletronico').filter(p=>p.colaboradorId===Ponto.selectedColaborador).sort((a,b)=>new Date(b.data)-new Date(a.data));
+    const totalHE=regs.reduce((s,r)=>s+r.horasExtras,0), totalAtraso=regs.reduce((s,r)=>s+r.atraso,0), faltas=regs.filter(r=>r.falta).length;
+    const rows=regs.map(r=>`<tr><td>${fmtDate(r.data)}</td><td>${r.falta?'—':r.entrada}</td><td>${r.falta?'—':r.saidaAlmoco}</td><td>${r.falta?'—':r.retorno}</td><td>${r.falta?'—':r.saida}</td>
+      <td>${r.falta?'0,00':r.horasTrabalhadas.toFixed(2)}</td><td>${r.horasExtras>0?'+'+r.horasExtras.toFixed(2):'—'}</td>
+      <td>${r.falta?`<span class="status-pill pill-danger">Falta</span>`: r.atraso>0?`<span class="status-pill pill-warn">Atraso ${r.atraso}min</span>`:`<span class="status-pill pill-ok">Normal</span>`}</td>
+      <td><button class="btn-icon" title="Editar" onclick="Ponto.editRow(${r.id})">${ICONS.edit}</button></td></tr>`).join('');
+    return `<div class="page-header"><div><h2>Ponto Eletrônico</h2><p>Registro de jornada e apuração automática de horas</p></div>
+      <div class="page-actions">
+        <select onchange="Ponto.selectedColaborador=parseInt(this.value); Router.render();">${cols.map(c=>`<option value="${c.id}" ${c.id===Ponto.selectedColaborador?'selected':''}>${escapeHtml(c.nome)}</option>`).join('')}</select>
+        <button class="btn btn-primary btn-sm" onclick="Ponto.registrarAgora()">${ICONS.plus} Registrar Ponto Agora</button>
+      </div></div>
+    <div class="kpi-grid">
+      ${kpi('Horas Extras (14 dias)', totalHE.toFixed(2)+'h','kpi-gold')}
+      ${kpi('Atrasos Acumulados', totalAtraso+' min','kpi-red')}
+      ${kpi('Faltas', faltas,'kpi-danger'.replace('danger','red'))}
+      ${kpi('Dias Registrados', regs.length,'kpi-blue')}
+    </div>
+    <div class="table-wrap"><div class="table-scroll">
+      <table class="data-table"><thead><tr><th>Data</th><th>Entrada</th><th>Saída Almoço</th><th>Retorno</th><th>Saída</th><th>H. Trabalhadas</th><th>H. Extras</th><th>Status</th><th></th></tr></thead>
+      <tbody>${rows||'<tr><td colspan="9" style="text-align:center;padding:30px;color:var(--ink-faint);">Nenhum registro de ponto.</td></tr>'}</tbody></table>
+    </div></div>`;
+  },
+  registrarAgora(){
+    const now=new Date(); const h=now.getHours();
+    let campo='entrada'; if(h>=11&&h<13) campo='saidaAlmoco'; else if(h>=13&&h<15) campo='retorno'; else if(h>=15) campo='saida';
+    const hoje=isoDate(now);
+    let list=Store.get('pontoEletronico');
+    let reg=list.find(r=>r.colaboradorId===Ponto.selectedColaborador && r.data===hoje);
+    const hhmm=pad2(now.getHours())+':'+pad2(now.getMinutes());
+    if(!reg){ reg={id:Store.nextId('pontoEletronico'), colaboradorId:Ponto.selectedColaborador, data:hoje, falta:false, entrada:null,saidaAlmoco:null,retorno:null,saida:null,horasTrabalhadas:0,horasExtras:0,atraso:0}; list.push(reg); }
+    reg[campo]=hhmm;
+    if(reg.entrada && reg.saida){
+      const [eh,em]=reg.entrada.split(':').map(Number), [sh,sm]=reg.saida.split(':').map(Number);
+      let mins=(sh*60+sm)-(eh*60+em)-60; reg.horasTrabalhadas=Math.round((mins/60)*100)/100;
+      reg.horasExtras=Math.max(0,Math.round(((mins-480)/60)*100)/100);
+    }
+    Store.set('pontoEletronico',list);
+    Toast.show('success','Ponto registrado', campo.charAt(0).toUpperCase()+campo.slice(1)+' às '+hhmm);
+    Audit.log('Inclusão','Ponto Eletrônico');
+    Router.render();
+  },
+  editRow(id){
+    const r=Store.find('pontoEletronico',id);
+    Modal.open('Editar Registro de Ponto', `<div class="form-grid">
+      <div><label style="display:block;font-size:12px;font-weight:600;margin-bottom:6px;">Entrada</label><input type="time" id="pf_entrada" value="${r.entrada||''}"></div>
+      <div><label style="display:block;font-size:12px;font-weight:600;margin-bottom:6px;">Saída Almoço</label><input type="time" id="pf_saidaAlmoco" value="${r.saidaAlmoco||''}"></div>
+      <div><label style="display:block;font-size:12px;font-weight:600;margin-bottom:6px;">Retorno</label><input type="time" id="pf_retorno" value="${r.retorno||''}"></div>
+      <div><label style="display:block;font-size:12px;font-weight:600;margin-bottom:6px;">Saída</label><input type="time" id="pf_saida" value="${r.saida||''}"></div>
+    </div>`, `<button class="btn btn-ghost" onclick="Modal.close()">Cancelar</button><button class="btn btn-primary" onclick="Ponto.saveRow(${id})">Salvar</button>`);
+  },
+  saveRow(id){
+    const patch={entrada:document.getElementById('pf_entrada').value||null, saidaAlmoco:document.getElementById('pf_saidaAlmoco').value||null,
+      retorno:document.getElementById('pf_retorno').value||null, saida:document.getElementById('pf_saida').value||null};
+    if(patch.entrada && patch.saida){
+      const [eh,em]=patch.entrada.split(':').map(Number), [sh,sm]=patch.saida.split(':').map(Number);
+      let mins=(sh*60+sm)-(eh*60+em)-60; patch.horasTrabalhadas=Math.round((mins/60)*100)/100;
+      patch.horasExtras=Math.max(0,Math.round(((mins-480)/60)*100)/100);
+    }
+    Store.update('pontoEletronico',id,patch);
+    Toast.show('success','Atualizado','Registro de ponto atualizado.');
+    Audit.log('Alteração','Ponto Eletrônico');
+    Modal.close(); Router.render();
+  }
+};
+
+/* ==========================================================================
+   18. BANCO DE HORAS
+   ========================================================================== */
+const BancoHoras = {
+  render(){
+    const list=Store.get('bancoHoras');
+    const rows=list.map(b=>`<tr><td>${escapeHtml(colaboradorNome(b.colaboradorId))}</td><td>${escapeHtml(b.competencia)}</td>
+      <td>${b.saldoAnterior.toFixed(2)}h</td><td style="color:var(--ok)">+${b.creditos.toFixed(2)}h</td><td style="color:var(--danger)">-${b.debitos.toFixed(2)}h</td>
+      <td><b>${b.saldoAtual.toFixed(2)}h</b></td>
+      <td style="width:120px;"><div class="progress-bar"><div style="width:${Math.min(100,Math.max(0,(b.saldoAtual+10)/20*100))}%; background:${b.saldoAtual>=0?'var(--ok)':'var(--danger)'}"></div></div></td>
+      </tr>`).join('');
+    const totalSaldo=list.reduce((s,b)=>s+b.saldoAtual,0);
+    return `<div class="page-header"><div><h2>Banco de Horas</h2><p>Controle de créditos e débitos de horas por colaborador</p></div></div>
+    <div class="kpi-grid">${kpi('Saldo Total (empresa)',totalSaldo.toFixed(2)+'h','kpi-brand')}${kpi('Colaboradores com Saldo Positivo',list.filter(b=>b.saldoAtual>0).length,'kpi-green')}${kpi('Colaboradores com Saldo Negativo',list.filter(b=>b.saldoAtual<0).length,'kpi-red')}</div>
+    <div class="table-wrap"><div class="table-scroll">
+    <table class="data-table"><thead><tr><th>Colaborador</th><th>Competência</th><th>Saldo Anterior</th><th>Créditos</th><th>Débitos</th><th>Saldo Atual</th><th>Indicador</th></tr></thead>
+    <tbody>${rows||'<tr><td colspan="7" style="text-align:center;padding:30px;color:var(--ink-faint);">Nenhum registro.</td></tr>'}</tbody></table>
+    </div></div>`;
+  }
+};
+
+/* ==========================================================================
+   19. ENCARGOS TRABALHISTAS (FGTS / INSS / IRRF)
+   ========================================================================== */
+const Encargos = {
+  render(foco){
+    const list=Store.get('encargos').slice().sort((a,b)=>competenciaToDate(b.competencia)-competenciaToDate(a.competencia));
+    const compAtual=currentCompetencia(0);
+    const mesAtual=list.filter(e=>e.competencia===compAtual);
+    const totFgts=mesAtual.reduce((s,e)=>s+e.fgts,0), totInss=mesAtual.reduce((s,e)=>s+e.inss,0), totIrrf=mesAtual.reduce((s,e)=>s+e.irrf,0), totMulta=mesAtual.reduce((s,e)=>s+e.fgtsMulta40,0);
+    const titulos={encargos:'Encargos Trabalhistas',fgts:'FGTS',inss:'INSS',irrf:'IRRF'};
+    const trend=[]; for(let m=5;m>=0;m--){ const comp=currentCompetencia(-m); const e=Store.get('encargos').filter(x=>x.competencia===comp);
+      trend.push({x:comp.split('/')[0], y:Math.round(e.reduce((s,x)=>s+ (foco==='fgts'?x.fgts:foco==='inss'?x.inss:foco==='irrf'?x.irrf:x.total),0))}); }
+    const rows=list.map(e=>`<tr><td>${escapeHtml(colaboradorNome(e.colaboradorId))}</td><td>${escapeHtml(e.competencia)}</td>
+      <td>${fmtMoney(e.fgts)}</td><td>${fmtMoney(e.inss)}</td><td>${fmtMoney(e.irrf)}</td><td><b>${fmtMoney(e.total)}</b></td></tr>`).join('');
+    return `<div class="page-header"><div><h2>${titulos[foco]||titulos.encargos}</h2><p>Cálculo consolidado de FGTS, INSS e IRRF por competência</p></div></div>
+    <div class="kpi-grid">
+      ${kpi('FGTS (mês atual)', fmtMoney(totFgts), foco==='fgts'?'kpi-brand':'kpi-green')}
+      ${kpi('INSS (mês atual)', fmtMoney(totInss), foco==='inss'?'kpi-brand':'kpi-blue')}
+      ${kpi('IRRF (mês atual)', fmtMoney(totIrrf), foco==='irrf'?'kpi-brand':'kpi-gold')}
+      ${kpi('Multa FGTS 40% (rescisões)', fmtMoney(totMulta), 'kpi-red')}
+    </div>
+    <div class="panel" style="margin-bottom:16px;"><div class="panel-head"><h3>Evolução — ${foco?titulos[foco]:'Total de Encargos'} (6 meses)</h3></div>
+      ${svgLineChart([{color:'var(--accent)',points:trend}])}
+    </div>
+    <div class="table-wrap"><div class="table-scroll">
+    <table class="data-table"><thead><tr><th>Colaborador</th><th>Competência</th><th>FGTS</th><th>INSS</th><th>IRRF</th><th>Total</th></tr></thead>
+    <tbody>${rows||'<tr><td colspan="6" style="text-align:center;padding:30px;color:var(--ink-faint);">Nenhum registro.</td></tr>'}</tbody></table>
+    </div></div>`;
+  }
+};
+
+/* ==========================================================================
+   20. RELATÓRIOS
+   ========================================================================== */
+const Relatorios = {
+  reports:[
+    {key:'colaboradores', label:'Relatório de Colaboradores', desc:'Lista completa com cargo, departamento e status'},
+    {key:'folhaPagamento', label:'Relatório de Folha de Pagamento', desc:'Proventos, descontos e líquidos por competência'},
+    {key:'ferias', label:'Relatório de Férias', desc:'Períodos aquisitivos, gozo e saldos'},
+    {key:'afastamentos', label:'Relatório de Afastamentos', desc:'Afastamentos previdenciários e ocupacionais'},
+    {key:'encargos', label:'Relatório de Encargos', desc:'FGTS, INSS e IRRF por competência'},
+    {key:'pontoEletronico', label:'Relatório de Ponto Eletrônico', desc:'Horas trabalhadas, extras e ocorrências'},
+    {key:'auditoria', label:'Relatório de Auditoria', desc:'Trilha de ações do sistema'},
+    {key:'admissoes', label:'Relatório de Admissões', desc:'Movimentações de entrada'},
+    {key:'demissoes', label:'Relatório de Demissões', desc:'Movimentações de saída e verbas rescisórias'},
+  ],
+  render(){
+    return `<div class="page-header"><div><h2>Relatórios</h2><p>Exporte relatórios completos de todos os módulos em PDF, CSV ou JSON</p></div></div>
+    <div class="grid-3">
+    ${Relatorios.reports.map(r=>`<div class="panel">
+      <div class="panel-head"><h3>${escapeHtml(r.label)}</h3></div>
+      <p style="font-size:12.5px; color:var(--ink-soft); margin-bottom:14px;">${escapeHtml(r.desc)}</p>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn btn-ghost btn-sm" onclick="Relatorios.exportar('${r.key}','csv')">CSV</button>
+        <button class="btn btn-ghost btn-sm" onclick="Relatorios.exportar('${r.key}','json')">JSON</button>
+        <button class="btn btn-primary btn-sm" onclick="Relatorios.exportar('${r.key}','pdf')">${ICONS.print} PDF</button>
+      </div>
+    </div>`).join('')}
+    </div>`;
+  },
+  exportar(colKey,fmt){
+    const data=Store.get(colKey);
+    if(!data.length){ Toast.show('warn','Sem dados','Não há registros para este relatório.'); return; }
+    if(fmt==='json'){
+      const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+      const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='relatorio-'+colKey+'.json'; a.click();
+    } else if(fmt==='csv'){
+      const cols=Object.keys(data[0]);
+      const csv='\uFEFF'+cols.join(';')+'\n'+data.map(r=>cols.map(k=>'"'+String(r[k]===undefined?'':r[k]).replace(/"/g,'""')+'"').join(';')).join('\n');
+      const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
+      const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='relatorio-'+colKey+'.csv'; a.click();
+    } else {
+      const win=window.open('','_blank');
+      const rep=Relatorios.reports.find(r=>r.key===colKey);
+      const cols=Object.keys(data[0]);
+      win.document.write(`<html><head><title>${rep.label}</title><style>body{font-family:Arial;padding:24px;} table{width:100%;border-collapse:collapse;font-size:11px;} td,th{border:1px solid #ccc;padding:5px 7px;} h1{font-size:18px;}</style></head>
+        <body><h1>${rep.label}</h1><p>Gerado em ${fmtDate(new Date())} — SysSec DP</p>
+        <table><thead><tr>${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${data.map(r=>`<tr>${cols.map(c=>`<td>${r[c]===undefined?'':r[c]}</td>`).join('')}</tr>`).join('')}</tbody></table>
+        <script>window.print();<\/script></body></html>`);
+    }
+    Toast.show('success','Relatório gerado', 'Formato: '+fmt.toUpperCase());
+    Audit.log('Exportação CSV','Relatórios — '+colKey);
+  }
+};
+
+/* ==========================================================================
+   21. CONFIGURAÇÕES
+   ========================================================================== */
+const Config = {
+  render(){
+    const cfg=(Store.get('configuracoes')[0])||{};
+    return `<div class="page-header"><div><h2>Configurações</h2><p>Dados da empresa, jornada, percentuais e preferências do sistema</p></div></div>
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-head"><h3>Dados da Empresa</h3></div>
+        <div class="form-grid">
+          <div class="span-2"><label style="display:block;font-size:12px;font-weight:600;margin-bottom:6px;">Razão Social</label><input type="text" id="cfg_empresa" value="${escapeHtml(cfg.empresa||'')}"></div>
+          <div><label style="display:block;font-size:12px;font-weight:600;margin-bottom:6px;">CNPJ</label><input type="text" id="cfg_cnpj" value="${escapeHtml(cfg.cnpj||'')}"></div>
+          <div><label style="display:block;font-size:12px;font-weight:600;margin-bottom:6px;">Telefone</label><input type="text" id="cfg_telefoneEmpresa" value="${escapeHtml(cfg.telefoneEmpresa||'')}"></div>
+          <div class="span-2"><label style="display:block;font-size:12px;font-weight:600;margin-bottom:6px;">Endereço</label><input type="text" id="cfg_enderecoEmpresa" value="${escapeHtml(cfg.enderecoEmpresa||'')}"></div>
+          <div><label style="display:block;font-size:12px;font-weight:600;margin-bottom:6px;">Idioma</label><select id="cfg_idioma"><option value="pt-BR" selected>Português (Brasil)</option></select></div>
+          <div><label style="display:block;font-size:12px;font-weight:600;margin-bottom:6px;">Moeda</label><select id="cfg_moeda"><option value="BRL" selected>Real (R$)</option></select></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Jornada e Percentuais</h3></div>
+        <div class="form-grid">
+          <div><label style="display:block;font-size:12px;font-weight:600;margin-bottom:6px;">Jornada Semanal (h)</label><input type="number" id="cfg_jornadaSemanal" value="${cfg.jornadaSemanal||44}"></div>
+          <div><label style="display:block;font-size:12px;font-weight:600;margin-bottom:6px;">Jornada Diária (h)</label><input type="number" id="cfg_jornadaDiaria" value="${cfg.jornadaDiaria||8}"></div>
+          <div><label style="display:block;font-size:12px;font-weight:600;margin-bottom:6px;">Hora Extra 50% (%)</label><input type="number" id="cfg_percHe50" value="${cfg.percHe50||50}"></div>
+          <div><label style="display:block;font-size:12px;font-weight:600;margin-bottom:6px;">Hora Extra 100% (%)</label><input type="number" id="cfg_percHe100" value="${cfg.percHe100||100}"></div>
+          <div><label style="display:block;font-size:12px;font-weight:600;margin-bottom:6px;">Adicional Noturno (%)</label><input type="number" id="cfg_percAdNoturno" value="${cfg.percAdNoturno||20}"></div>
+          <div><label style="display:block;font-size:12px;font-weight:600;margin-bottom:6px;">FGTS (%)</label><input type="number" id="cfg_percFgts" value="${cfg.percFgts||8}"></div>
+        </div>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:16px;">
+      <div class="panel-head"><h3>Aparência</h3></div>
+      <div style="display:flex; gap:10px;">
+        <button class="btn ${document.documentElement.getAttribute('data-theme')!=='dark'?'btn-primary':'btn-ghost'}" onclick="setTheme('light')">☀️ Tema Claro</button>
+        <button class="btn ${document.documentElement.getAttribute('data-theme')==='dark'?'btn-primary':'btn-ghost'}" onclick="setTheme('dark')">🌙 Tema Escuro</button>
+      </div>
+    </div>
+    <div style="margin-top:16px; display:flex; justify-content:flex-end;">
+      <button class="btn btn-primary" onclick="Config.save()">${ICONS.check} Salvar Configurações</button>
+    </div>`;
+  },
+  save(){
+    const patch={empresa:document.getElementById('cfg_empresa').value, cnpj:document.getElementById('cfg_cnpj').value,
+      telefoneEmpresa:document.getElementById('cfg_telefoneEmpresa').value, enderecoEmpresa:document.getElementById('cfg_enderecoEmpresa').value,
+      jornadaSemanal:parseFloat(document.getElementById('cfg_jornadaSemanal').value)||44, jornadaDiaria:parseFloat(document.getElementById('cfg_jornadaDiaria').value)||8,
+      percHe50:parseFloat(document.getElementById('cfg_percHe50').value)||50, percHe100:parseFloat(document.getElementById('cfg_percHe100').value)||100,
+      percAdNoturno:parseFloat(document.getElementById('cfg_percAdNoturno').value)||20, percFgts:parseFloat(document.getElementById('cfg_percFgts').value)||8};
+    const cfg=Store.get('configuracoes');
+    if(cfg.length){ Store.set('configuracoes',[Object.assign({},cfg[0],patch,{id:cfg[0].id})]); } else { patch.id=1; Store.set('configuracoes',[patch]); }
+    document.getElementById('sidebarCompanyName').innerHTML=escapeHtml(patch.empresa)+'<small>Departamento Pessoal</small>';
+    document.getElementById('loginCompanyName').textContent=patch.empresa;
+    Toast.show('success','Configurações salvas','As alterações foram aplicadas com sucesso.');
+    Audit.log('Alteração','Configurações');
+    Router.render();
+  }
+};
+
+/* ==========================================================================
+   22. BACKUP E RESTAURAÇÃO
+   ========================================================================== */
+const Backup = {
+  render(){
+    const sizeKb=Math.round((JSON.stringify(Object.fromEntries(COLLECTIONS.map(c=>[c,Store.get(c)]))).length)/1024);
+    return `<div class="page-header"><div><h2>Backup e Restauração</h2><p>Exportação e importação completa dos dados do sistema (LocalStorage)</p></div></div>
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-head"><h3>${ICONS.backup} Gerar Backup</h3></div>
+        <p style="font-size:13px;color:var(--ink-soft);margin-bottom:14px;">Gera um arquivo JSON com todos os dados do sistema (~${sizeKb} KB), pronto para download.</p>
+        <button class="btn btn-primary" onclick="Backup.gerar()">${ICONS.backup} Baixar Backup Agora</button>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>${ICONS.restaurar} Restaurar Backup</h3></div>
+        <p style="font-size:13px;color:var(--ink-soft);margin-bottom:14px;">Selecione um arquivo de backup (.json) gerado anteriormente pelo sistema.</p>
+        <input type="file" id="restoreFileInput" accept="application/json" style="margin-bottom:12px;">
+        <div><button class="btn btn-accent" onclick="Backup.restaurar()">${ICONS.restaurar} Restaurar Dados</button></div>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:16px;">
+      <div class="panel-head"><h3>Dados de Demonstração</h3></div>
+      <p style="font-size:13px;color:var(--ink-soft);margin-bottom:14px;">Restaure os dados de demonstração originais (substitui todos os dados atuais) ou limpe totalmente o sistema.</p>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="btn btn-ghost" onclick="Backup.restaurarDemo()">Restaurar Dados de Demonstração</button>
+        <button class="btn btn-danger" onclick="Backup.limparTudo()">${ICONS.del} Limpar Todos os Dados</button>
+      </div>
+    </div>`;
+  },
+  gerar(){
+    const payload={ meta:{ sistema:'SysSec DP', geradoEm:new Date().toISOString(), versao:'1.0'}, dados:{} };
+    COLLECTIONS.forEach(c=>payload.dados[c]=Store.get(c));
+    const now=new Date();
+    const filename=`backup-dp-${now.getFullYear()}-${pad2(now.getMonth()+1)}-${pad2(now.getDate())}-${pad2(now.getHours())}-${pad2(now.getMinutes())}-${pad2(now.getSeconds())}.json`;
+    const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=filename; a.click();
+    Toast.show('success','Backup gerado', filename);
+    Audit.log('Backup','Backup e Restauração');
+  },
+  restaurar(){
+    const inp=document.getElementById('restoreFileInput');
+    if(!inp.files.length){ Toast.show('warn','Selecione um arquivo','Escolha um arquivo .json de backup antes de restaurar.'); return; }
+    const file=inp.files[0];
+    const reader=new FileReader();
+    reader.onload=e=>{
+      let json;
+      try{ json=JSON.parse(e.target.result); }catch(err){ Toast.show('error','Arquivo inválido','O arquivo selecionado não é um JSON válido.'); return; }
+      if(!json.dados){ Toast.show('error','Formato inválido','Este arquivo não parece ser um backup do SysSec DP.'); return; }
+      Modal.confirm('Restaurar Backup', 'Isso substituirá <b>todos os dados atuais</b> pelos dados do arquivo selecionado. Deseja continuar?', ()=>{
+        COLLECTIONS.forEach(c=>{ if(json.dados[c]) Store.set(c,json.dados[c]); });
+        Store.markInitialized();
+        Toast.show('success','Backup restaurado','Os dados foram restaurados com sucesso.');
+        Audit.log('Restauração','Backup e Restauração');
+        Router.render();
+      }, 'Restaurar', true);
+    };
+    reader.readAsText(file);
+  },
+  restaurarDemo(){
+    Modal.confirm('Restaurar Dados de Demonstração', 'Isso substituirá <b>todos os dados atuais</b> pelos dados de demonstração originais. Deseja continuar?', ()=>{
+      Seed.generateAll(); Store.markInitialized();
+      Toast.show('success','Dados de demonstração restaurados','O sistema foi reiniciado com os dados de exemplo.');
+      Audit.log('Restauração','Dados de Demonstração');
+      Router.render();
+    }, 'Restaurar Demonstração', true);
+  },
+  limparTudo(){
+    Modal.confirm('Limpar Todos os Dados', 'Esta ação é <b>irreversível</b> e removerá todos os registros do sistema, exceto o usuário administrador. Deseja continuar?', ()=>{
+      const admin=Store.get('usuarios').find(u=>u.usuario==='Admin');
+      Store.clearAll();
+      Store.set('usuarios', admin?[admin]:[{id:1,usuario:'Admin',senha:'123',nome:'Administrador do Sistema',perfil:'Administrador',ativo:true}]);
+      Seed.seedConfiguracoes();
+      Store.markInitialized();
+      Toast.show('success','Dados limpos','Todos os dados foram removidos.');
+      Audit.log('Exclusão','Limpeza total de dados');
+      Router.render();
+    }, 'Limpar Tudo', true);
+  }
+};
+
+/* ==========================================================================
+   23. SOBRE
+   ========================================================================== */
+const Sobre = {
+  render(){
+    return `<div class="page-header"><div><h2>Sobre o Sistema</h2><p>Informações da versão e da plataforma</p></div></div>
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-head"><h3>SysSec DP — Departamento Pessoal</h3></div>
+        <p style="font-size:13px;color:var(--ink-soft);line-height:1.7;">
+          Sistema completo de Departamento Pessoal desenvolvido com tecnologias nativas da web (HTML5, CSS3 e JavaScript ES6+),
+          sem dependências externas, frameworks ou bibliotecas. Todos os dados são armazenados localmente no navegador (LocalStorage).
+        </p>
+        <div class="divider"></div>
+        <div class="list-row"><div class="txt"><div class="s">Versão</div><div class="m">1.0.0</div></div></div>
+        <div class="list-row"><div class="txt"><div class="s">Arquitetura</div><div class="m">Single-file HTML — HTML5 + CSS3 + JS ES6+ + LocalStorage</div></div></div>
+        <div class="list-row"><div class="txt"><div class="s">Desenvolvido por</div><div class="m">SysSec Tecnologia</div></div></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Contato e Suporte</h3></div>
+        <div class="list-row"><div class="txt"><div class="s">WhatsApp</div><div class="m"><a href="https://wa.me/5519996000000" target="_blank" style="color:var(--accent);">Falar com SysSec Tecnologia</a></div></div></div>
+        <div class="list-row"><div class="txt"><div class="s">LinkedIn</div><div class="m"><a href="https://www.linkedin.com/in/marcellsouza" target="_blank" style="color:var(--accent);">linkedin.com/in/marcellsouza</a></div></div></div>
+        <div class="divider"></div>
+        <p style="font-size:12px;color:var(--ink-faint);">SysSec DP não substitui a consultoria de um contador ou advogado trabalhista. Os cálculos apresentados são estimativas com base nas tabelas vigentes informadas no sistema.</p>
+      </div>
+    </div>`;
+  }
+};
+
+/* ==========================================================================
+   24. BUSCA GLOBAL
+   ========================================================================== */
+function globalSearch(q){
+  const results=[];
+  if(!q || q.length<2) return results;
+  const ql=q.toLowerCase();
+  Store.get('colaboradores').forEach(c=>{
+    if(c.nome.toLowerCase().includes(ql)||c.cpf.includes(q)||c.matricula.toLowerCase().includes(ql)){
+      results.push({title:c.nome, sub:'Colaborador · '+c.matricula+' · '+cargoNome(c.cargoId), nav:'colaboradores'});
+    }
+  });
+  Store.get('holerites').forEach(h=>{
+    if(h.competencia.includes(q) || colaboradorNome(h.colaboradorId).toLowerCase().includes(ql)){
+      results.push({title:'Holerite '+h.competencia+' — '+colaboradorNome(h.colaboradorId), sub:'Holerite', nav:'holerites'});
+    }
+  });
+  Store.get('ferias').forEach(f=>{
+    if(colaboradorNome(f.colaboradorId).toLowerCase().includes(ql)){
+      results.push({title:'Férias — '+colaboradorNome(f.colaboradorId), sub:'Férias · '+f.status, nav:'ferias'});
+    }
+  });
+  Store.get('bancoHoras').forEach(b=>{
+    if(colaboradorNome(b.colaboradorId).toLowerCase().includes(ql)){
+      results.push({title:'Banco de Horas — '+colaboradorNome(b.colaboradorId), sub:'Saldo: '+b.saldoAtual.toFixed(2)+'h', nav:'bancoHoras'});
+    }
+  });
+  Store.get('encargos').forEach(e=>{
+    if(colaboradorNome(e.colaboradorId).toLowerCase().includes(ql) && results.length<40){
+      results.push({title:'Encargos — '+colaboradorNome(e.colaboradorId), sub:e.competencia+' · Total '+fmtMoney(e.total), nav:'encargos'});
+    }
+  });
+  return results.slice(0,12);
+}
+
+/* ==========================================================================
+   25. TEMA
+   ========================================================================== */
+function setTheme(t){
+  document.documentElement.setAttribute('data-theme', t);
+  localStorage.setItem(DB_PREFIX+'theme', t);
+  if(Router.current==='dashboard'||Router.current==='configuracoes') Router.render();
+}
+function initTheme(){
+  const saved=localStorage.getItem(DB_PREFIX+'theme');
+  document.documentElement.setAttribute('data-theme', saved||'light');
+}
+
+/* ==========================================================================
+   26. SIDEBAR / RESPONSIVO / TOPBAR
+   ========================================================================== */
+function initShellEvents(){
+  document.getElementById('sidebarCollapseBtn').addEventListener('click', ()=>{
+    const sb=document.getElementById('sidebar');
+    if(window.innerWidth<=900){
+      sb.classList.remove('mobile-open');
+      document.getElementById('sidebarScrim').classList.remove('show');
+      updateCollapseLabel();
+      return;
+    }
+    sb.classList.toggle('collapsed');
+    updateCollapseLabel();
+  });
+  document.getElementById('hamburgerBtn').addEventListener('click', ()=>{
+    document.getElementById('sidebar').classList.toggle('mobile-open');
+    document.getElementById('sidebarScrim').classList.toggle('show');
+    updateCollapseLabel();
+  });
+  document.getElementById('sidebarScrim').addEventListener('click', ()=>{
+    document.getElementById('sidebar').classList.remove('mobile-open');
+    document.getElementById('sidebarScrim').classList.remove('show');
+  });
+  document.getElementById('navFilter').addEventListener('input', renderNavList);
+  document.getElementById('themeToggleBtn').addEventListener('click', ()=>{
+    const cur=document.documentElement.getAttribute('data-theme');
+    setTheme(cur==='dark'?'light':'dark');
+  });
+  document.getElementById('printBtn').addEventListener('click', ()=>window.print());
+  document.getElementById('userAvatar').addEventListener('click', ()=>{
+    document.getElementById('userDropdown').classList.toggle('open');
+  });
+  document.addEventListener('click', e=>{
+    const um=document.querySelector('.user-menu');
+    if(um && !um.contains(e.target)) document.getElementById('userDropdown').classList.remove('open');
+  });
+  document.querySelectorAll('.ud-item[data-nav]').forEach(el=>{
+    el.addEventListener('click', ()=>{ Router.go(el.getAttribute('data-nav')); document.getElementById('userDropdown').classList.remove('open'); });
+  });
+  document.getElementById('logoutBtn').addEventListener('click', ()=>{
+    document.getElementById('userDropdown').classList.remove('open');
+    Modal.confirm('Sair do sistema','Deseja realmente encerrar sua sessão?', ()=>AUTH.logout(), 'Sair');
+  });
+  const gs=document.getElementById('globalSearch');
+  gs.addEventListener('input', ()=>{
+    const results=globalSearch(gs.value);
+    const box=document.getElementById('globalSearchResults');
+    if(!results.length){ box.hidden=true; return; }
+    box.innerHTML=results.map(r=>`<div class="tsr-item" onclick="Router.go('${r.nav}'); document.getElementById('globalSearchResults').hidden=true; document.getElementById('globalSearch').value='';"><div class="t">${escapeHtml(r.title)}</div><div class="s">${escapeHtml(r.sub)}</div></div>`).join('');
+    box.hidden=false;
+  });
+  document.addEventListener('click', e=>{
+    if(!document.getElementById('topbarSearchWrap').contains(e.target)) document.getElementById('globalSearchResults').hidden=true;
+  });
+  window.addEventListener('resize', ()=>{
+    if(window.innerWidth>900){ document.getElementById('sidebar').classList.remove('mobile-open'); document.getElementById('sidebarScrim').classList.remove('show'); }
+    updateCollapseLabel();
+  });
+  updateCollapseLabel();
+  document.getElementById('topbarSearchWrap').style.display='flex';
+}
+function updateCollapseLabel(){
+  const sb=document.getElementById('sidebar');
+  const label=document.getElementById('collapseLabel');
+  if(window.innerWidth<=900){ label.textContent = sb.classList.contains('mobile-open')?'Fechar menu':'Abrir menu'; }
+  else{ label.textContent = sb.classList.contains('collapsed')?'Expandir menu':'Recolher menu'; }
+}
+
+/* ==========================================================================
+   27. LOGIN
+   ========================================================================== */
+function showLogin(){
+  document.getElementById('app').classList.remove('active');
+  document.getElementById('loginScreen').style.display='flex';
+  document.getElementById('loginUser').value=''; document.getElementById('loginPass').value='';
+  document.getElementById('loginError').style.display='none';
+  setTimeout(()=>document.getElementById('loginUser').focus(),100);
+}
+function showApp(){
+  document.getElementById('loginScreen').style.display='none';
+  document.getElementById('app').classList.add('active');
+  document.getElementById('udName').textContent=AUTH.session.nome;
+  document.getElementById('udRole').textContent=AUTH.session.perfil;
+  document.getElementById('userRoleChip').textContent=AUTH.session.perfil;
+  document.getElementById('userAvatar').textContent=AUTH.session.nome.split(' ').map(n=>n[0]).slice(0,2).join('').toUpperCase();
+  const cfg=(Store.get('configuracoes')[0])||{};
+  document.getElementById('sidebarCompanyName').innerHTML=escapeHtml(cfg.empresa||'SysSec DP')+'<small>Departamento Pessoal</small>';
+  Router.current = AUTH.can('dashboard')?'dashboard': (NAV.flatMap(g=>g.items).find(i=>AUTH.can(i.key))||{key:'sobre'}).key;
+  Router.render();
+}
+function initLoginForm(){
+  document.getElementById('loginForm').addEventListener('submit', e=>{
+    e.preventDefault();
+    const u=document.getElementById('loginUser').value, p=document.getElementById('loginPass').value;
+    const res=AUTH.login(u,p);
+    if(res.ok){ showApp(); }
+    else{ const err=document.getElementById('loginError'); err.textContent=res.msg; err.style.display='block'; }
+  });
+  const cfg=(Store.get('configuracoes')[0])||{};
+  document.getElementById('loginCompanyName').textContent=cfg.empresa||'SysSec Tecnologia';
+}
+
+/* ==========================================================================
+   28. INIT / BOOTSTRAP
+   ========================================================================== */
+function init(){
+  initTheme();
+  Seed.runIfNeeded();
+  initLoginForm();
+  initShellEvents();
+  if(AUTH.restore()){ showApp(); AUTH.resetInactivityTimer(); }
+  else{ showLogin(); }
+}
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
